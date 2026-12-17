@@ -2,18 +2,21 @@
 
 Página animada que explica el caso **BancoAndino S.A.**: un banco con un mainframe de 40 años que necesita lanzar pagos digitales 24/7.
 
-- **Parte 1 · El problema** (lista): el banco, cómo funciona hoy, el techo de 500 TPS, lo que duele y el reto.
-- **Parte 2 · La solución** (próximamente): la arquitectura de microservicios con SAGA, CQRS y Kafka, animada paso a paso.
+- **Parte 1 · El problema** (`index.html`): el banco, cómo funciona hoy, el techo de 500 TPS, lo que duele y el reto.
+- **Parte 2 · La solución** (`solucion.html`): la arquitectura en 9 pasos (conexión, puerta de entrada, microservicios, Kafka, SAGA, no cobrar dos veces, CQRS, picos y fallas, seguridad), el mapa completo interactivo, la hoja de ruta y las decisiones.
 
 ## Cómo está hecho
 
 HTML, CSS y JavaScript, sin compilar nada. La escena 3D de la portada usa [Three.js](https://threejs.org) r170, que va copiado en `vendor/`.
 
 ```
-index.html          la página
-css/estilos.css     los estilos
+index.html          Parte 1: el problema
+solucion.html       Parte 2: la solución
+css/estilos.css     estilos comunes
+css/solucion.css    estilos de la Parte 2
 js/main.js          contadores, medidor de TPS y animaciones al hacer scroll
-js/escena.js        la escena 3D del mainframe
+js/escena.js        la escena 3D del mainframe (Parte 1)
+js/solucion.js      SAGA, idempotencia, ráfaga de fin de mes y mapa interactivo (Parte 2)
 vendor/             Three.js (licencia MIT)
 ```
 

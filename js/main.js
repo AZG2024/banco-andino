@@ -1,14 +1,16 @@
-// BancoAndino · Parte 1: animaciones de la página
+// BancoAndino · animaciones comunes a las dos partes
 const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// 1. Escena 3D de la portada (si falla, se muestra un dibujo simple)
+// 1. Escena 3D de la portada, solo en la Parte 1 (si falla, se muestra un dibujo simple)
 const hero3d = document.getElementById('hero-3d');
-import('./escena.js')
-  .then((modulo) => modulo.iniciarEscena())
-  .catch((error) => {
-    console.error(error);
-    hero3d.classList.add('sin-3d');
-  });
+if (hero3d) {
+  import('./escena.js')
+    .then((modulo) => modulo.iniciarEscena())
+    .catch((error) => {
+      console.error(error);
+      hero3d.classList.add('sin-3d');
+    });
+}
 
 // 2. Números: 850000 → "850 000" (espacio fino como separador de miles)
 function formatear(valor, decimales) {
@@ -73,7 +75,10 @@ const observadorSecciones = new IntersectionObserver((entradas) => {
 }, { rootMargin: '-45% 0px -50% 0px' });
 document.querySelectorAll('[data-seccion]').forEach((s) => observadorSecciones.observe(s));
 
-// 6. El medidor de TPS
+// 6. El medidor de TPS (solo en la Parte 1)
+if (document.getElementById('medidor')) iniciarMedidor();
+
+function iniciarMedidor() {
 const ESCENARIOS = {
   promedio: {
     valor: 32, nivel: 'ok', estado: 'Holgado', titulo: 'Un día promedio',
@@ -181,3 +186,4 @@ const observadorMedidor = new IntersectionObserver(([entrada]) => {
   observadorMedidor.disconnect();
 }, { threshold: 0.4 });
 observadorMedidor.observe(medidor);
+}

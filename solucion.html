@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BancoAndino · Parte 2: la solución</title>
+  <meta name="description" content="Caso de estudio de Arquitectura de Software: la arquitectura de pagos de BancoAndino con microservicios, Kafka, SAGA y CQRS, explicada paso a paso.">
+  <meta name="theme-color" content="#0B1529">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/solucion.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<div class="progreso" aria-hidden="true"><div class="progreso-barra" id="progreso"></div></div>
+
+<nav class="puntos" aria-label="Pasos de la solución">
+  <a href="#inicio"><span>Inicio</span></a>
+  <a href="#paso-1"><span>1 · La conexión</span></a>
+  <a href="#paso-2"><span>2 · La puerta de entrada</span></a>
+  <a href="#paso-3"><span>3 · Microservicios</span></a>
+  <a href="#paso-4"><span>4 · Kafka</span></a>
+  <a href="#paso-5"><span>5 · SAGA</span></a>
+  <a href="#paso-6"><span>6 · No cobrar dos veces</span></a>
+  <a href="#paso-7"><span>7 · CQRS</span></a>
+  <a href="#paso-8"><span>8 · Picos y fallas</span></a>
+  <a href="#paso-9"><span>9 · Seguridad</span></a>
+  <a href="#todo"><span>Todo junto</span></a>
+  <a href="#ruta"><span>Hoja de ruta</span></a>
+  <a href="#decisiones"><span>Decisiones</span></a>
+</nav>
+
+<!-- ============ PORTADA ============ -->
+<header class="hero hero-sol" id="inicio" data-seccion>
+  <div class="hero-texto">
+    <a class="volver" href="index.html">← Parte 1: el problema</a>
+    <p class="ceja">Proyecto final · Parte 2</p>
+    <h1>La solución</h1>
+    <p class="hero-sub">No reemplazamos el mainframe: <strong>lo protegemos</strong>. A su alrededor construimos una plataforma nueva que atiende todo lo demás.</p>
+    <p class="regla-oro">La regla de oro: <b>el mainframe solo mueve saldos.</b></p>
+    <a class="boton" href="#plan">Ver paso a paso <span aria-hidden="true">↓</span></a>
+  </div>
+
+  <div class="hero-diagrama-caja">
+    <svg class="hero-diagrama" viewBox="0 0 640 500" role="img" aria-labelledby="hs-tit">
+      <title id="hs-tit">Los cuatro canales entran a una plataforma nueva en AWS; al mainframe solo llegan los movimientos de saldo</title>
+      <defs>
+        <path id="h-r1" d="M150,58 C200,58 190,190 230,190"/>
+        <path id="h-r2" d="M150,178 C195,178 195,230 230,230"/>
+        <path id="h-r3" d="M150,298 C195,298 195,270 230,270"/>
+        <path id="h-r4" d="M150,418 C200,418 190,310 230,310"/>
+        <path id="h-sal" d="M440,250 L520,250"/>
+      </defs>
+      <use href="#h-r1" class="h-ruta"/>
+      <use href="#h-r2" class="h-ruta"/>
+      <use href="#h-r3" class="h-ruta"/>
+      <use href="#h-r4" class="h-ruta"/>
+      <use href="#h-sal" class="h-ruta h-ruta-sal"/>
+
+      <g class="h-puntos">
+        <circle r="6" class="p-app"><animateMotion dur="1.8s" repeatCount="indefinite" begin="0s"><mpath href="#h-r1"/></animateMotion></circle>
+        <circle r="6" class="p-app"><animateMotion dur="1.8s" repeatCount="indefinite" begin="-0.6s"><mpath href="#h-r1"/></animateMotion></circle>
+        <circle r="6" class="p-app"><animateMotion dur="1.8s" repeatCount="indefinite" begin="-1.2s"><mpath href="#h-r1"/></animateMotion></circle>
+        <circle r="6" class="p-web"><animateMotion dur="2s" repeatCount="indefinite" begin="-0.3s"><mpath href="#h-r2"/></animateMotion></circle>
+        <circle r="6" class="p-web"><animateMotion dur="2s" repeatCount="indefinite" begin="-1.3s"><mpath href="#h-r2"/></animateMotion></circle>
+        <circle r="6" class="p-atm"><animateMotion dur="2.2s" repeatCount="indefinite" begin="-0.8s"><mpath href="#h-r3"/></animateMotion></circle>
+        <circle r="6" class="p-atm"><animateMotion dur="2.2s" repeatCount="indefinite" begin="-1.9s"><mpath href="#h-r3"/></animateMotion></circle>
+        <circle r="6" class="p-agencias"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-0.4s"><mpath href="#h-r4"/></animateMotion></circle>
+        <circle r="6" class="p-agencias"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-1.6s"><mpath href="#h-r4"/></animateMotion></circle>
+        <circle r="7" class="p-oro"><animateMotion dur="2.6s" repeatCount="indefinite" begin="0s"><mpath href="#h-sal"/></animateMotion></circle>
+      </g>
+
+      <rect class="h-canal" x="0" y="30" width="150" height="56" rx="12"/>
+      <text class="h-t" x="20" y="64">App móvil</text>
+      <rect class="h-canal" x="0" y="150" width="150" height="56" rx="12"/>
+      <text class="h-t" x="20" y="184">Web</text>
+      <rect class="h-canal" x="0" y="270" width="150" height="56" rx="12"/>
+      <text class="h-t" x="20" y="304">ATMs</text>
+      <rect class="h-canal" x="0" y="390" width="150" height="56" rx="12"/>
+      <text class="h-t" x="20" y="424">Agencias</text>
+
+      <rect class="h-plat" x="230" y="100" width="210" height="300" rx="18"/>
+      <text class="h-t" x="250" y="136">Plataforma nueva</text>
+      <text class="h-s" x="250" y="160">en AWS</text>
+      <rect class="h-pill" x="250" y="178" width="170" height="40" rx="10"/>
+      <text class="h-ps" x="335" y="204">API Gateway</text>
+      <rect class="h-pill" x="250" y="228" width="170" height="40" rx="10"/>
+      <text class="h-ps" x="335" y="254">Microservicios</text>
+      <rect class="h-pill" x="250" y="278" width="170" height="40" rx="10"/>
+      <text class="h-ps" x="335" y="304">Kafka</text>
+      <rect class="h-pill" x="250" y="328" width="170" height="40" rx="10"/>
+      <text class="h-ps" x="335" y="354">Copia de lectura</text>
+
+      <rect class="h-mf" x="520" y="165" width="120" height="170" rx="14"/>
+      <text class="h-t" x="580" y="240" text-anchor="middle">Mainframe</text>
+      <text class="h-s" x="580" y="264" text-anchor="middle">solo saldos</text>
+    </svg>
+    <p class="hero-pista hero-pista-sol">Entran muchas operaciones. Al mainframe solo llegan los movimientos de saldo.</p>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ EL PLAN ============ -->
+<section class="seccion" id="plan">
+  <div class="contenedor">
+    <p class="ceja">El plan</p>
+    <h2>La solución en 9 pasos</h2>
+    <p class="lead">Cada paso resuelve una parte del problema. Al final los juntamos en un solo mapa.</p>
+    <div class="plan">
+      <a class="plan-paso revelar" style="--i:0" href="#paso-1"><span class="plan-num">1</span><b>La conexión</b><span>Cómo hablamos con el mainframe sin tocarlo.</span></a>
+      <a class="plan-paso revelar" style="--i:1" href="#paso-2"><span class="plan-num">2</span><b>La puerta de entrada</b><span>Solo pasa lo que es válido.</span></a>
+      <a class="plan-paso revelar" style="--i:2" href="#paso-3"><span class="plan-num">3</span><b>Microservicios</b><span>Cada servicio con un solo trabajo.</span></a>
+      <a class="plan-paso revelar" style="--i:3" href="#paso-4"><span class="plan-num">4</span><b>Kafka</b><span>La columna de eventos del banco.</span></a>
+      <a class="plan-paso revelar" style="--i:4" href="#paso-5"><span class="plan-num">5</span><b>SAGA</b><span>Un pago paso a paso, con su deshacer.</span></a>
+      <a class="plan-paso revelar" style="--i:5" href="#paso-6"><span class="plan-num">6</span><b>No cobrar dos veces</b><span>Idempotencia, outbox y conciliación.</span></a>
+      <a class="plan-paso revelar" style="--i:6" href="#paso-7"><span class="plan-num">7</span><b>CQRS</b><span>Pagar en el core, consultar en una copia.</span></a>
+      <a class="plan-paso revelar" style="--i:7" href="#paso-8"><span class="plan-num">8</span><b>Picos y fallas</b><span>Que aguante el peor día del mes.</span></a>
+      <a class="plan-paso revelar" style="--i:8" href="#paso-9"><span class="plan-num">9</span><b>Seguridad</b><span>PCI-DSS en una zona pequeña.</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PASO 1 · LA CONEXIÓN ============ -->
+<section class="seccion seccion-blanca paso" id="paso-1" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 1 de 9 · La conexión</p>
+    <h2>Primero, cómo nos conectamos al mainframe</h2>
+    <p class="problema"><b>El problema:</b> el enunciado pide construir supuestos de cómo se integra el mainframe. El único dato que da es que ya existe una API privada que actualiza saldos.</p>
+
+    <div class="diagrama-marco revelar">
+      <svg class="diagrama" viewBox="0 0 1000 340" role="img" aria-labelledby="c-tit">
+        <title id="c-tit">Los servicios en AWS llegan al mainframe por el adaptador, una línea privada y la API de saldos; los cambios de saldo vuelven por CDC</title>
+        <defs>
+          <path id="c-ruta" d="M130,155 L905,155"/>
+          <path id="c-cdc" d="M905,260 L905,295 L130,295 L130,200"/>
+          <path id="c-vpn" d="M465,180 C510,222 590,222 635,180"/>
+        </defs>
+        <rect class="zona-aws" x="10" y="20" width="490" height="300" rx="18"/>
+        <text class="zona-t" x="30" y="48">Nube AWS</text>
+        <rect class="zona-dc" x="600" y="20" width="390" height="300" rx="18"/>
+        <text class="zona-t" x="620" y="48">Data center del banco</text>
+
+        <use href="#c-ruta" class="ln"/>
+        <path class="ln-dc" d="M465,155 L635,155"/>
+        <use href="#c-vpn" class="ln-suave"/>
+        <use href="#c-cdc" class="ln-cdc"/>
+        <text class="lbl" x="550" y="140" text-anchor="middle">Direct Connect</text>
+        <text class="lbl-s" x="550" y="244" text-anchor="middle">VPN de respaldo</text>
+        <text class="lbl-cdc" x="520" y="285" text-anchor="middle">CDC: cada cambio de saldo vuelve como evento</text>
+
+        <g>
+          <circle r="7" class="p-oro"><animateMotion dur="3.2s" repeatCount="indefinite" begin="0s"><mpath href="#c-ruta"/></animateMotion></circle>
+          <circle r="7" class="p-oro"><animateMotion dur="3.2s" repeatCount="indefinite" begin="-1.1s"><mpath href="#c-ruta"/></animateMotion></circle>
+          <circle r="7" class="p-oro"><animateMotion dur="3.2s" repeatCount="indefinite" begin="-2.2s"><mpath href="#c-ruta"/></animateMotion></circle>
+          <circle r="6" class="p-cafe"><animateMotion dur="4.2s" repeatCount="indefinite" begin="-0.5s"><mpath href="#c-cdc"/></animateMotion></circle>
+          <circle r="6" class="p-cafe"><animateMotion dur="4.2s" repeatCount="indefinite" begin="-2.6s"><mpath href="#c-cdc"/></animateMotion></circle>
+        </g>
+
+        <rect class="d-canal" x="35" y="110" width="190" height="90" rx="14"/>
+        <text class="d-tit" x="55" y="148">Servicios</text>
+        <text class="d-sub" x="55" y="174">Pagos, Consultas…</text>
+        <rect class="d-canal" x="265" y="110" width="200" height="90" rx="14"/>
+        <text class="d-tit" x="285" y="148">Adaptador</text>
+        <text class="d-sub" x="285" y="174">Traduce y limita</text>
+        <rect class="d-canal nd-dcb" x="635" y="110" width="180" height="90" rx="14"/>
+        <text class="d-t18" x="653" y="148">API de saldos</text>
+        <text class="d-sub" x="653" y="174">Ya existe</text>
+        <rect class="d-mf" x="835" y="60" width="140" height="200" rx="16"/>
+        <text class="d-t18" x="851" y="100">Mainframe</text>
+        <text class="d-sub" x="851" y="126">IBM z14</text>
+        <text class="d-sub" x="851" y="200">La verdad de</text>
+        <text class="d-sub" x="851" y="222">los saldos</text>
+
+        <g class="badge" transform="translate(815,110)"><circle r="15"/><text y="5">S1</text></g>
+        <g class="badge" transform="translate(635,110)"><circle r="15"/><text y="5">S2</text></g>
+        <g class="badge" transform="translate(550,106)"><circle r="15"/><text y="5">S3</text></g>
+        <g class="badge" transform="translate(300,295)"><circle r="15"/><text y="5">S4</text></g>
+        <g class="badge" transform="translate(465,110)"><circle r="15"/><text y="5">S5</text></g>
+        <g class="badge" transform="translate(725,200)"><circle r="15"/><text y="5">S6</text></g>
+      </svg>
+    </div>
+
+    <h3 class="sub-paso">Seis supuestos, cada uno con su plan B</h3>
+    <div class="supuestos">
+      <div class="supuesto revelar" style="--i:0"><span class="sup-id">S1</span><p class="sup-txt">Ya existe una <b>API privada que actualiza saldos</b>: un débito o un abono por cuenta. <em>Lo dice el enunciado.</em></p><p class="sup-b"><b>Si no:</b> construir ese adaptador sobre las transacciones del core.</p></div>
+      <div class="supuesto revelar" style="--i:1"><span class="sup-id">S2</span><p class="sup-txt">Esa API acepta una <b>clave única por operación</b>, o deja consultar si una operación ya se hizo.</p><p class="sup-b"><b>Si no:</b> anotar cada operación y revisarla antes de reintentar.</p></div>
+      <div class="supuesto revelar" style="--i:2"><span class="sup-id">S3</span><p class="sup-txt">Hay un <b>enlace privado</b> entre AWS y el data center (Direct Connect), con una VPN de respaldo.</p><p class="sup-b"><b>Si no:</b> solo VPN. Funciona, con más demora.</p></div>
+      <div class="supuesto revelar" style="--i:3"><span class="sup-id">S4</span><p class="sup-txt">Los cambios de saldo en DB2 se publican como eventos con <b>CDC</b> (captura de cambios).</p><p class="sup-b"><b>Si no:</b> cargar el archivo del batch nocturno; la copia sería menos fresca.</p></div>
+      <div class="supuesto revelar" style="--i:4"><span class="sup-id">S5</span><p class="sup-txt">La app tiene un <b>cupo fijo</b> del mainframe, por ejemplo 100 TPS, que sale de lo que libera CQRS (paso 7).</p><p class="sup-b"><b>Si no:</b> negociar el cupo con el equipo del mainframe.</p></div>
+      <div class="supuesto revelar" style="--i:5"><span class="sup-id">S6</span><p class="sup-txt">La API responde en <b>menos de 300 ms</b> y está disponible las 24 horas.</p><p class="sup-b"><b>Si no:</b> el pago queda «en proceso» y se confirma después.</p></div>
+    </div>
+
+    <div class="terminos">
+      <p><b>Direct Connect:</b> una línea privada y dedicada entre el banco y AWS; los saldos no viajan por internet.</p>
+      <p><b>CDC</b> (<i>Change Data Capture</i>): cada vez que cambia un saldo en la base de datos, ese cambio se publica como evento.</p>
+    </div>
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> es como tener un solo encargado autorizado para pedirle cosas al almacén central, por una línea telefónica privada. Y el almacén te avisa cada vez que algo entra o sale.</p>
+    <p class="frase revelar">En una frase: <b>el mainframe no cambia; le hablamos por una puerta que ya existe y escuchamos sus cambios con CDC.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 2 · LA PUERTA DE ENTRADA ============ -->
+<section class="seccion paso" id="paso-2" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 2 de 9 · La puerta de entrada</p>
+    <h2>Solo pasa lo que es válido</h2>
+    <p class="problema"><b>El problema:</b> una app de pagos abierta a internet atrae bots y ataques. Nada debe llegar a los servicios sin revisarse antes.</p>
+
+    <div class="diagrama-marco revelar">
+      <svg class="diagrama" viewBox="0 0 1000 330" role="img" aria-labelledby="e-tit">
+        <title id="e-tit">Las peticiones de la app y la web pasan por el borde y API Gateway hasta los servicios; las de un bot se bloquean en el borde</title>
+        <defs>
+          <path id="e-app" d="M160,70 C205,70 205,150 245,150 L920,150"/>
+          <path id="e-web" d="M160,165 C200,165 205,172 245,172 L920,172"/>
+          <path id="e-bot" d="M160,260 C205,260 205,215 240,215"/>
+        </defs>
+        <use href="#e-app" class="d-ruta"/>
+        <use href="#e-web" class="d-ruta"/>
+        <use href="#e-bot" class="ln-malo"/>
+
+        <g>
+          <circle r="7" class="p-app"><animateMotion dur="3.2s" repeatCount="indefinite" begin="0s"><mpath href="#e-app"/></animateMotion></circle>
+          <circle r="7" class="p-app"><animateMotion dur="3.2s" repeatCount="indefinite" begin="-1.6s"><mpath href="#e-app"/></animateMotion></circle>
+          <circle r="7" class="p-web"><animateMotion dur="3.4s" repeatCount="indefinite" begin="-0.8s"><mpath href="#e-web"/></animateMotion></circle>
+          <circle r="7" class="p-web"><animateMotion dur="3.4s" repeatCount="indefinite" begin="-2.5s"><mpath href="#e-web"/></animateMotion></circle>
+          <circle r="7" class="p-mal">
+            <animateMotion dur="1.6s" repeatCount="indefinite" begin="0s"><mpath href="#e-bot"/></animateMotion>
+            <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.8;1" dur="1.6s" repeatCount="indefinite" begin="0s"/>
+          </circle>
+          <circle r="7" class="p-mal">
+            <animateMotion dur="1.6s" repeatCount="indefinite" begin="-0.8s"><mpath href="#e-bot"/></animateMotion>
+            <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.8;1" dur="1.6s" repeatCount="indefinite" begin="-0.8s"/>
+          </circle>
+        </g>
+
+        <rect class="d-canal" x="20" y="40" width="140" height="60" rx="12"/>
+        <text class="d-tit" x="40" y="77">App</text>
+        <circle cx="160" cy="70" r="7" class="p-app"/>
+        <rect class="d-canal" x="20" y="135" width="140" height="60" rx="12"/>
+        <text class="d-tit" x="40" y="172">Web</text>
+        <circle cx="160" cy="165" r="7" class="p-web"/>
+        <rect class="nd-malo" x="20" y="230" width="140" height="60" rx="12"/>
+        <text class="d-tit" x="40" y="256">Bot</text>
+        <text class="d-sub" x="40" y="278">o ataque</text>
+
+        <rect class="nd-aws" x="240" y="30" width="220" height="270" rx="18"/>
+        <text class="d-tit" x="260" y="64">Borde</text>
+        <rect class="pill" x="258" y="84" width="184" height="54" rx="10"/>
+        <text class="pill-t" x="274" y="107">CloudFront</text>
+        <text class="pill-s" x="274" y="127">entrega y primer filtro</text>
+        <rect class="pill" x="258" y="154" width="184" height="54" rx="10"/>
+        <text class="pill-t" x="274" y="177">WAF</text>
+        <text class="pill-s" x="274" y="197">bloquea ataques y bots</text>
+        <rect class="pill" x="258" y="224" width="184" height="54" rx="10"/>
+        <text class="pill-t" x="274" y="247">Shield</text>
+        <text class="pill-s" x="274" y="267">aguanta DDoS</text>
+        <text class="bloqueo" x="226" y="224" text-anchor="middle">✕<animate attributeName="opacity" values="1;0.25;1" dur="1.6s" repeatCount="indefinite"/></text>
+
+        <rect class="nd-aws" x="540" y="30" width="240" height="270" rx="18"/>
+        <text class="d-tit" x="560" y="64">API Gateway</text>
+        <rect class="pill" x="558" y="84" width="204" height="54" rx="10"/>
+        <text class="pill-t" x="574" y="107">Cognito + JWT</text>
+        <text class="pill-s" x="574" y="127">¿quién eres? (con MFA)</text>
+        <rect class="pill" x="558" y="154" width="204" height="54" rx="10"/>
+        <text class="pill-t" x="574" y="177">Límite por cliente</text>
+        <text class="pill-s" x="574" y="197">si te pasas: error 429</text>
+        <rect class="pill" x="558" y="224" width="204" height="54" rx="10"/>
+        <text class="pill-t" x="574" y="247">Validación</text>
+        <text class="pill-s" x="574" y="267">formato correcto</text>
+
+        <rect class="d-canal" x="850" y="110" width="140" height="110" rx="14"/>
+        <text class="d-t18" x="866" y="150">Servicios</text>
+        <text class="d-sub" x="866" y="178">solo llega</text>
+        <text class="d-sub" x="866" y="200">lo válido</text>
+      </svg>
+    </div>
+
+    <div class="dos-grupos">
+      <div class="grupo revelar">
+        <h3>Borde: el primer filtro</h3>
+        <p><b>CloudFront.</b> La red de entrega de AWS: recibe cada petición cerca del cliente. Es el primer punto de control.</p>
+        <p><b>WAF</b> (firewall de aplicaciones web). Bloquea ataques conocidos, como la inyección SQL, y el tráfico de bots.</p>
+        <p><b>Shield.</b> Aguanta los ataques DDoS: avalanchas de tráfico falso que buscan tumbar el servicio.</p>
+      </div>
+      <div class="grupo revelar" style="--i:1">
+        <h3>API Gateway: la recepción</h3>
+        <p><b>Cognito + JWT.</b> Cognito verifica quién eres, con MFA y sin códigos por SMS. Te entrega un token firmado, el JWT, que API Gateway revisa en cada petición.</p>
+        <p><b>Límite por cliente.</b> Cada cliente tiene una cubeta de fichas y cada petición gasta una. Si se acaban, la respuesta es 429: «demasiadas peticiones».</p>
+        <p><b>Validación.</b> Rechaza lo mal formado (montos negativos, campos vacíos) antes de gastar recursos.</p>
+      </div>
+    </div>
+
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> como un centro comercial. El guardia de la puerta (el borde) frena a los sospechosos. La recepción (API Gateway) revisa tu pase y cuántas veces entras.</p>
+    <p class="frase revelar">En una frase: <b>todo pasa por dos filtros antes de tocar un servicio: el borde y API Gateway.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 3 · MICROSERVICIOS ============ -->
+<section class="seccion seccion-blanca paso" id="paso-3" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 3 de 9 · Microservicios</p>
+    <h2>Ocho servicios, cada uno con un solo trabajo</h2>
+    <p class="problema"><b>El problema:</b> en un solo sistema gigante, un cambio pequeño obliga a probarlo todo y una falla lo tumba todo.</p>
+
+    <div class="servicios">
+      <div class="servicio revelar" style="--i:0"><p class="srv-t">Pagos</p><p class="srv-d">Recibe la orden y coordina cada paso del pago.</p><p class="srv-pie"><span class="etq">SAGA orquestada</span><span class="srv-db">Aurora</span></p></div>
+      <div class="servicio revelar" style="--i:1"><p class="srv-t">Antifraude y límites</p><p class="srv-d">Revisa el monto, el límite diario y señales de fraude.</p><p class="srv-pie"><span class="etq">Paso 1 de la SAGA</span></p></div>
+      <div class="servicio revelar" style="--i:2"><p class="srv-t">Adaptador del core</p><p class="srv-d">El único que habla con el mainframe. Respeta su cupo.</p><p class="srv-pie"><span class="etq">Adapter + circuit breaker</span></p></div>
+      <div class="servicio revelar" style="--i:3"><p class="srv-t">Consultas</p><p class="srv-d">Responde saldos y movimientos sin tocar el mainframe.</p><p class="srv-pie"><span class="etq">CQRS: lectura</span><span class="srv-db">DynamoDB</span></p></div>
+      <div class="servicio revelar" style="--i:4"><p class="srv-t">Proyector</p><p class="srv-d">Escucha los eventos y mantiene la copia al día.</p><p class="srv-pie"><span class="etq">CQRS: proyección</span></p></div>
+      <div class="servicio revelar" style="--i:5"><p class="srv-t">Notificaciones</p><p class="srv-d">Avisa al que paga y al que cobra, al instante.</p><p class="srv-pie"><span class="etq">Pub/sub</span></p></div>
+      <div class="servicio revelar" style="--i:6"><p class="srv-t">Conciliación</p><p class="srv-d">Cruza cada mañana los pagos con el batch del core.</p><p class="srv-pie"><span class="etq">Control diario</span></p></div>
+      <div class="servicio servicio-pci revelar" style="--i:7"><p class="srv-t">Tokenización</p><p class="srv-d">Guarda las tarjetas y les da tokens a los demás.</p><p class="srv-pie"><span class="etq">Zona PCI-DSS</span><span class="srv-db">Bóveda</span></p></div>
+    </div>
+
+    <div class="dos-grupos">
+      <div class="grupo revelar">
+        <h3>La regla de oro de los microservicios</h3>
+        <p>Cada servicio es <b>dueño de sus datos</b>: ninguno lee la base de datos de otro. Se hablan por API o por eventos en Kafka (paso 4).</p>
+        <p>Si dos servicios comparten una base de datos, en realidad siguen pegados: un cambio en uno rompe al otro.</p>
+      </div>
+      <div class="grupo revelar" style="--i:1">
+        <h3>Dónde corren</h3>
+        <p>En contenedores sobre <b>Amazon EKS</b> (Kubernetes administrado por AWS), repartidos en <b>tres zonas de disponibilidad</b>.</p>
+        <p>Cada servicio crece por separado: a fin de mes se suman copias de Pagos sin tocar Conciliación.</p>
+      </div>
+    </div>
+
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> una tienda grande con áreas: caja, almacén, delivery y atención al cliente. Cada área lleva su propio cuaderno y se avisan por radio. Si delivery se atrasa, la caja sigue cobrando.</p>
+    <p class="frase revelar">En una frase: <b>servicios pequeños, cada uno con sus datos, que pueden fallar o crecer sin arrastrar a los demás.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 4 · KAFKA ============ -->
+<section class="seccion paso" id="paso-4" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 4 de 9 · Kafka</p>
+    <h2>Kafka: la columna de eventos del banco</h2>
+    <p class="problema"><b>El problema:</b> muchos servicios necesitan enterarse de cada pago, y no queremos que todos se llamen entre todos.</p>
+
+    <div class="diagrama-marco revelar">
+      <svg class="diagrama" viewBox="0 0 1000 380" role="img" aria-labelledby="k-tit">
+        <title id="k-tit">Pagos, el adaptador y el CDC escriben eventos en los temas de Kafka; varios servicios leen cada tema a su ritmo</title>
+        <defs>
+          <path id="kp1" d="M190,80 C240,80 240,103 290,103"/>
+          <path id="kp2" d="M190,80 C245,80 240,173 290,173"/>
+          <path id="kp3" d="M190,190 C240,190 240,173 290,173"/>
+          <path id="kp4" d="M190,190 C245,190 240,313 290,313"/>
+          <path id="kp5" d="M190,300 C240,300 240,243 290,243"/>
+          <path id="kl1" d="M470,103 L690,103"/>
+          <path id="kl2" d="M470,173 L690,173"/>
+          <path id="kl3" d="M470,243 L690,243"/>
+          <path id="kl4" d="M470,313 L690,313"/>
+          <path id="kc1" d="M690,103 C740,103 740,46 790,46"/>
+          <path id="kc2" d="M690,173 C740,173 740,104 790,104"/>
+          <path id="kc3" d="M690,173 C740,173 740,162 790,162"/>
+          <path id="kc4" d="M690,173 C740,173 740,220 790,220"/>
+          <path id="kc5" d="M690,243 C740,243 740,104 790,104"/>
+          <path id="kc6" d="M690,243 C740,243 740,278 790,278"/>
+          <path id="kc7" d="M690,313 C740,313 740,336 790,336"/>
+        </defs>
+
+        <use href="#kp1" class="d-ruta"/><use href="#kp2" class="d-ruta"/><use href="#kp3" class="d-ruta"/><use href="#kp4" class="d-ruta"/><use href="#kp5" class="ln-cdc"/>
+        <use href="#kc1" class="d-ruta"/><use href="#kc2" class="d-ruta"/><use href="#kc3" class="d-ruta"/><use href="#kc4" class="d-ruta"/><use href="#kc5" class="d-ruta"/><use href="#kc6" class="d-ruta"/><use href="#kc7" class="d-ruta"/>
+
+        <rect class="d-canal" x="20" y="48" width="170" height="64" rx="12"/>
+        <text class="d-t18" x="38" y="86">Pagos</text>
+        <rect class="d-canal" x="20" y="158" width="170" height="64" rx="12"/>
+        <text class="d-t18" x="38" y="196">Adaptador</text>
+        <rect class="d-mf" x="20" y="268" width="170" height="64" rx="12"/>
+        <text class="d-t18" x="38" y="306">CDC del DB2</text>
+
+        <rect class="nd-kafka" x="270" y="20" width="440" height="340" rx="20"/>
+        <text class="d-tit" x="290" y="54">Kafka · Amazon MSK</text>
+        <rect class="carril" x="290" y="80" width="400" height="46" rx="23"/>
+        <rect class="carril" x="290" y="150" width="400" height="46" rx="23"/>
+        <rect class="carril" x="290" y="220" width="400" height="46" rx="23"/>
+        <rect class="carril carril-dlq" x="290" y="290" width="400" height="46" rx="23"/>
+        <text class="carril-t" x="310" y="108">pagos.comandos</text>
+        <text class="carril-t" x="310" y="178">pagos.eventos</text>
+        <text class="carril-t" x="310" y="248">core.movimientos</text>
+        <text class="carril-t" x="310" y="318">pagos.dlq</text>
+        <g class="eventos">
+          <rect x="480" y="95" width="20" height="16" rx="4"/><rect x="510" y="95" width="20" height="16" rx="4"/><rect x="540" y="95" width="20" height="16" rx="4"/><rect x="570" y="95" width="20" height="16" rx="4"/><rect x="600" y="95" width="20" height="16" rx="4"/><rect x="630" y="95" width="20" height="16" rx="4"/>
+          <rect x="480" y="165" width="20" height="16" rx="4"/><rect x="510" y="165" width="20" height="16" rx="4"/><rect x="540" y="165" width="20" height="16" rx="4"/><rect x="570" y="165" width="20" height="16" rx="4"/><rect x="600" y="165" width="20" height="16" rx="4"/><rect x="630" y="165" width="20" height="16" rx="4"/>
+          <rect x="480" y="235" width="20" height="16" rx="4"/><rect x="510" y="235" width="20" height="16" rx="4"/><rect x="540" y="235" width="20" height="16" rx="4"/><rect x="570" y="235" width="20" height="16" rx="4"/><rect x="600" y="235" width="20" height="16" rx="4"/><rect x="630" y="235" width="20" height="16" rx="4"/>
+          <rect x="480" y="305" width="20" height="16" rx="4"/><rect x="510" y="305" width="20" height="16" rx="4"/>
+        </g>
+
+        <g>
+          <circle r="6" class="p-oro"><animateMotion dur="2s" repeatCount="indefinite" begin="0s"><mpath href="#kp1"/></animateMotion></circle>
+          <circle r="6" class="p-oro"><animateMotion dur="2s" repeatCount="indefinite" begin="-1s"><mpath href="#kp2"/></animateMotion></circle>
+          <circle r="6" class="p-web"><animateMotion dur="2.2s" repeatCount="indefinite" begin="-0.4s"><mpath href="#kp3"/></animateMotion></circle>
+          <circle r="6" class="p-mal"><animateMotion dur="3.4s" repeatCount="indefinite" begin="-1.4s"><mpath href="#kp4"/></animateMotion></circle>
+          <circle r="6" class="p-cafe"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-0.7s"><mpath href="#kp5"/></animateMotion></circle>
+          <circle r="7" class="p-oro"><animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath href="#kl1"/></animateMotion></circle>
+          <circle r="7" class="p-oro"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-0.6s"><mpath href="#kl2"/></animateMotion></circle>
+          <circle r="7" class="p-oro"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-1.8s"><mpath href="#kl2"/></animateMotion></circle>
+          <circle r="7" class="p-cafe"><animateMotion dur="2.6s" repeatCount="indefinite" begin="-1.1s"><mpath href="#kl3"/></animateMotion></circle>
+          <circle r="7" class="p-mal"><animateMotion dur="3.6s" repeatCount="indefinite" begin="-2s"><mpath href="#kl4"/></animateMotion></circle>
+          <circle r="6" class="p-oro"><animateMotion dur="1.6s" repeatCount="indefinite" begin="-0.2s"><mpath href="#kc1"/></animateMotion></circle>
+          <circle r="6" class="p-oro"><animateMotion dur="1.6s" repeatCount="indefinite" begin="-0.5s"><mpath href="#kc2"/></animateMotion></circle>
+          <circle r="6" class="p-oro"><animateMotion dur="1.6s" repeatCount="indefinite" begin="-0.5s"><mpath href="#kc3"/></animateMotion></circle>
+          <circle r="6" class="p-oro"><animateMotion dur="1.6s" repeatCount="indefinite" begin="-0.5s"><mpath href="#kc4"/></animateMotion></circle>
+          <circle r="6" class="p-cafe"><animateMotion dur="1.8s" repeatCount="indefinite" begin="-1.2s"><mpath href="#kc5"/></animateMotion></circle>
+          <circle r="6" class="p-cafe"><animateMotion dur="1.8s" repeatCount="indefinite" begin="-1.2s"><mpath href="#kc6"/></animateMotion></circle>
+          <circle r="6" class="p-mal"><animateMotion dur="3s" repeatCount="indefinite" begin="-2.2s"><mpath href="#kc7"/></animateMotion></circle>
+        </g>
+
+        <rect class="d-canal" x="790" y="24" width="190" height="44" rx="10"/><text class="d-t16" x="806" y="52">Antifraude</text>
+        <rect class="nd-copia" x="790" y="82" width="190" height="44" rx="10"/><text class="d-t16" x="806" y="110">Proyector (copia)</text>
+        <rect class="d-canal" x="790" y="140" width="190" height="44" rx="10"/><text class="d-t16" x="806" y="168">Notificaciones</text>
+        <rect class="d-canal" x="790" y="198" width="190" height="44" rx="10"/><text class="d-t16" x="806" y="226">Reportes SBS</text>
+        <rect class="d-canal" x="790" y="256" width="190" height="44" rx="10"/><text class="d-t16" x="806" y="284">Conciliación</text>
+        <rect class="nd-malo" x="790" y="314" width="190" height="44" rx="10"/><text class="d-t16" x="806" y="342">Soporte (replay)</text>
+      </svg>
+    </div>
+    <p class="pie-diagrama">Fíjate en <b>pagos.eventos</b>: un mismo evento lo leen tres servicios a la vez. Los cuadritos son eventos guardados; se pueden volver a leer.</p>
+
+    <div class="razones">
+      <div class="razon-c revelar" style="--i:0"><b>Guarda los eventos</b><p>No se borran al leerse. Si la copia de lectura se daña, se rehace releyéndolos (replay).</p></div>
+      <div class="razon-c revelar" style="--i:1"><b>Ordena por cuenta</b><p>Los eventos de una misma cuenta van a la misma partición y llegan en orden.</p></div>
+      <div class="razon-c revelar" style="--i:2"><b>Muchos lectores</b><p>Cada servicio lee el mismo evento a su ritmo, sin que el que escribe lo sepa.</p></div>
+      <div class="razon-c revelar" style="--i:3"><b>Aguanta los picos</b><p>Recibe la ráfaga de fin de mes y nada se pierde mientras los servicios la procesan.</p></div>
+    </div>
+
+    <div class="terminos">
+      <p><b>Tema</b> (<i>topic</i>): un canal de eventos, como pagos.eventos. <b>Partición:</b> una fila ordenada dentro de un tema.</p>
+      <p><b>DLQ</b> (<i>dead letter queue</i>): donde van los mensajes que fallaron varias veces, para revisarlos y reprocesarlos.</p>
+      <p><b>¿Y SQS o EventBridge?</b> Sirven para colas y avisos simples, pero no guardan ni ordenan los eventos así. A cambio, Kafka es más complejo de operar. Con <b>Amazon MSK</b>, AWS administra sus servidores.</p>
+    </div>
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> el tablero de comandas de una cocina. El mozo pega el pedido una sola vez y cada estación lo lee. Además, el tablero guarda todos los pedidos del día.</p>
+    <p class="frase revelar">En una frase: <b>Kafka reparte cada evento a todos los que lo necesitan, en orden, y lo guarda para releerlo.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 5 · SAGA ============ -->
+<section class="seccion seccion-blanca paso" id="paso-5" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 5 de 9 · SAGA</p>
+    <h2>Un pago con SAGA, paso a paso</h2>
+    <p class="problema"><b>El problema:</b> un pago toca varios sistemas: los límites, el mainframe y quizá otro banco. No hay una sola transacción que los abarque. Si algo falla a la mitad, alguien podría quedarse sin su dinero.</p>
+
+    <div class="saga-controles">
+      <button type="button" class="btn" id="saga-ok">▶ Pago que sale bien</button>
+      <button type="button" class="btn btn-alerta" id="saga-falla">▶ Pago que falla en el paso 3</button>
+      <button type="button" class="btn btn-sec" id="saga-reiniciar">↺ Reiniciar</button>
+    </div>
+
+    <div class="saga-grid">
+      <div class="diagrama-marco">
+        <svg class="diagrama" id="saga-svg" viewBox="0 0 1000 420" role="img" aria-labelledby="s-tit" data-estado="espera">
+          <title id="s-tit">El servicio de Pagos coordina cuatro pasos: reservar el límite, debitar a Ana, abonar a Luis y avisar</title>
+          <defs>
+            <path id="s-r0" d="M240,62 L390,62"/>
+            <path id="s-r1" d="M500,144 C500,220 120,210 120,290"/>
+            <path id="s-r2" d="M500,144 C500,225 373,215 373,290"/>
+            <path id="s-r3" d="M500,144 C500,225 626,215 626,290"/>
+            <path id="s-r4" d="M500,144 C500,220 880,210 880,290"/>
+          </defs>
+          <use href="#s-r0" class="saga-ruta" data-ruta="0"/>
+          <use href="#s-r1" class="saga-ruta" data-ruta="1"/>
+          <use href="#s-r2" class="saga-ruta" data-ruta="2"/>
+          <use href="#s-r3" class="saga-ruta" data-ruta="3"/>
+          <use href="#s-r4" class="saga-ruta" data-ruta="4"/>
+
+          <rect class="d-canal" x="20" y="20" width="220" height="84" rx="14"/>
+          <text class="d-tit" x="40" y="56">📱 Ana</text>
+          <text class="d-sub" x="40" y="82">paga S/ 50 a Luis</text>
+
+          <g class="saga-p" data-p="orq">
+            <rect class="saga-caja" x="390" y="20" width="220" height="84" rx="14"/>
+            <text class="d-tit" x="410" y="56">Pagos</text>
+            <text class="d-sub" x="410" y="82">el orquestador</text>
+          </g>
+          <rect class="saga-chip" x="420" y="114" width="160" height="30" rx="15"/>
+          <text class="saga-chip-t" id="saga-estado" x="500" y="134" text-anchor="middle">Esperando</text>
+
+          <g class="saga-p" data-p="1">
+            <rect class="saga-caja" x="20" y="290" width="200" height="90" rx="14"/>
+            <g class="badge" transform="translate(30,290)"><circle r="15"/><text y="5">1</text></g>
+            <text class="d-tit" x="40" y="330">Antifraude</text>
+            <text class="d-sub" x="40" y="356">Reserva el límite</text>
+          </g>
+          <g class="saga-p" data-p="2">
+            <rect class="saga-caja" x="273" y="290" width="200" height="90" rx="14"/>
+            <g class="badge" transform="translate(283,290)"><circle r="15"/><text y="5">2</text></g>
+            <text class="d-tit" x="293" y="330">Core · Ana</text>
+            <text class="d-sub" x="293" y="356">Debita S/ 50</text>
+          </g>
+          <g class="saga-p" data-p="3">
+            <rect class="saga-caja" x="526" y="290" width="200" height="90" rx="14"/>
+            <g class="badge" transform="translate(536,290)"><circle r="15"/><text y="5">3</text></g>
+            <text class="d-tit" x="546" y="330">Core · Luis</text>
+            <text class="d-sub" x="546" y="356">Abona S/ 50</text>
+          </g>
+          <g class="saga-p" data-p="4">
+            <rect class="saga-caja" x="780" y="290" width="200" height="90" rx="14"/>
+            <g class="badge" transform="translate(790,290)"><circle r="15"/><text y="5">4</text></g>
+            <text class="d-tit" x="800" y="330">Avisos</text>
+            <text class="d-sub" x="800" y="356">Confirma a los dos</text>
+          </g>
+
+          <text class="saga-comp" id="comp-1" x="120" y="406" text-anchor="middle">↺ Liberar el límite</text>
+          <text class="saga-comp" id="comp-2" x="373" y="406" text-anchor="middle">↺ Reversar el débito</text>
+          <text class="saga-comp saga-comp-error" id="comp-3" x="626" y="406" text-anchor="middle">✖ Falló el abono</text>
+
+          <circle id="saga-punto" r="10" cx="240" cy="62" opacity="0"/>
+        </svg>
+      </div>
+
+      <div class="saga-panel">
+        <p class="saga-panel-t">Qué está pasando</p>
+        <ol class="saga-log" id="saga-log" aria-live="polite">
+          <li class="info">Elige un caso arriba para ver el pago avanzar.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="tabla-pasos revelar">
+      <div class="tp-fila tp-cab"><span>Paso</span><span>Qué hace</span><span>Su deshacer (compensación)</span></div>
+      <div class="tp-fila"><span>1</span><span>Reserva S/ 50 del límite diario de Ana</span><span>Liberar el límite</span></div>
+      <div class="tp-fila"><span>2</span><span>Debita S/ 50 de la cuenta de Ana, en el core</span><span>Reversar el débito con un abono</span></div>
+      <div class="tp-fila"><span>3</span><span>Abona S/ 50 a Luis, en el core o en otro banco</span><span>Si falla aquí, se deshacen el 2 y el 1</span></div>
+      <div class="tp-fila"><span>4</span><span>Confirma el pago y avisa a los dos</span><span>No se deshace: se reintenta</span></div>
+    </div>
+
+    <div class="dos-grupos">
+      <div class="grupo grupo-elegido revelar">
+        <h3>Orquestada (la que elegimos)</h3>
+        <p>Un director, el servicio de Pagos, da cada orden y anota en qué paso va cada pago.</p>
+        <p><b>Por qué:</b> con dinero hay que saber en todo momento dónde está cada pago. La SBS pide trazabilidad completa.</p>
+      </div>
+      <div class="grupo revelar" style="--i:1">
+        <h3>Coreografiada (la alternativa)</h3>
+        <p>No hay director: cada servicio reacciona al evento del anterior.</p>
+        <p><b>Su costo:</b> es más flexible, pero cuesta más saber en qué va cada pago y depurar cuando algo falla.</p>
+      </div>
+    </div>
+
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> un pedido con delivery. Cobras, separas el producto y lo envías. Si el motorizado no puede entregar, devuelves el dinero y regresas el producto al stock: cada paso tiene su «deshacer».</p>
+    <p class="frase revelar">En una frase: <b>la SAGA divide el pago en pasos pequeños y, si uno falla, deshace los anteriores en orden inverso.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 6 · NO COBRAR DOS VECES ============ -->
+<section class="seccion paso" id="paso-6" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 6 de 9 · No cobrar dos veces</p>
+    <h2>Tres reglas para no cobrar dos veces</h2>
+    <p class="problema"><b>El problema:</b> con el internet del celular, los reintentos y los dobles toques pasan todo el tiempo. En pagos, el peor error es cobrar dos veces.</p>
+
+    <div class="diagrama-marco revelar">
+      <svg class="diagrama" id="idem-svg" viewBox="0 0 1000 210" role="img" aria-labelledby="i-tit">
+        <title id="i-tit">Ana toca dos veces; las dos órdenes llevan la misma clave. La primera llega al core; la segunda se reconoce como repetida y no se cobra</title>
+        <path id="idem-ruta" class="d-ruta" d="M105,100 L900,100"/>
+        <circle id="idem-a" r="10" cx="105" cy="100" opacity="0" class="p-oro"/>
+        <circle id="idem-b" r="10" cx="105" cy="100" opacity="0" class="p-oro"/>
+
+        <rect class="d-canal" x="20" y="55" width="170" height="90" rx="14"/>
+        <text class="d-tit" x="38" y="92">📱 Ana</text>
+        <text class="d-sub" x="38" y="118">toca dos veces</text>
+        <rect class="d-canal" x="270" y="55" width="180" height="90" rx="14"/>
+        <text class="d-tit" x="290" y="92">Pagos</text>
+        <text class="d-sub" x="290" y="118">clave OP-7F3</text>
+        <g id="idem-adapt" class="idem-adapt">
+          <rect class="d-canal" x="530" y="55" width="210" height="90" rx="14"/>
+          <text class="d-tit" x="550" y="92">Adaptador</text>
+          <text class="d-sub" x="550" y="118">¿ya vi OP-7F3?</text>
+        </g>
+        <rect class="d-mf" x="820" y="55" width="160" height="90" rx="14"/>
+        <text class="d-tit" x="840" y="92">Core</text>
+        <text class="d-sub" id="idem-cuenta" x="840" y="118">Débitos: 0</text>
+
+        <g id="idem-nota" opacity="0">
+          <rect class="nota-burbuja" x="490" y="160" width="290" height="36" rx="18"/>
+          <text class="nota-burbuja-t" x="635" y="184" text-anchor="middle">Repetida: no se vuelve a cobrar</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="reglas-3">
+      <div class="regla-c revelar" style="--i:0"><p class="num-g">1</p><h3>Clave de idempotencia</h3><p>Cada pago nace con un número único. Si la orden llega dos veces, el sistema ve el mismo número y no repite el débito. <i>Idempotente</i> significa que repetirlo no duplica el efecto.</p></div>
+      <div class="regla-c revelar" style="--i:1"><p class="num-g">2</p><h3>Bandeja de salida (outbox)</h3><p>Pagos guarda el cambio y su evento juntos, en la misma transacción de Aurora. Otro proceso lo publica en Kafka. Así nunca queda uno sin el otro.</p></div>
+      <div class="regla-c revelar" style="--i:2"><p class="num-g">3</p><h3>Conciliación diaria</h3><p>Cada mañana se cruzan los pagos del día con lo que contabilizó el batch. Si algo no cuadra, se abre un caso antes de que el cliente reclame.</p></div>
+    </div>
+    <p class="banda-clara revelar">Si el core no responde a tiempo, <b>no se reintenta a ciegas</b>: primero se pregunta, con la clave, si el débito ya se hizo.</p>
+
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> el número de boleta. Si alguien te muestra la misma boleta dos veces, no le entregas el producto dos veces.</p>
+    <p class="frase revelar">En una frase: <b>cada pago tiene un número único, y el sistema lo reconoce si llega repetido.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 7 · CQRS ============ -->
+<section class="seccion seccion-blanca paso" id="paso-7" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 7 de 9 · CQRS</p>
+    <h2>Pagar en el core, consultar en una copia</h2>
+    <p class="problema"><b>El problema:</b> casi todo lo que hace un cliente en la app es mirar: su saldo, sus movimientos. Si cada mirada va al mainframe, se come la capacidad que necesitamos para pagar.</p>
+
+    <div class="diagrama-marco revelar">
+        <svg class="diagrama" viewBox="0 0 1000 360" role="img" aria-labelledby="q-tit">
+          <title id="q-tit">Arriba, los pagos van al mainframe. Abajo, las consultas se responden desde una copia que se actualiza con los eventos de Kafka</title>
+          <defs>
+            <path id="q-w" d="M105,90 L888,90"/>
+            <path id="q-cdc" d="M888,130 L888,250"/>
+            <path id="q-proy" d="M888,290 L515,290"/>
+            <path id="q-req" d="M105,280 L310,280"/>
+            <path id="q-res" d="M310,300 L105,300"/>
+            <path id="q-req2" d="M310,280 L515,280"/>
+            <path id="q-res2" d="M515,300 L310,300"/>
+          </defs>
+          <text class="carril-lbl" x="20" y="34">ESCRIBIR · comandos</text>
+          <text class="carril-lbl carril-lbl-azul" x="20" y="234">LEER · consultas</text>
+
+          <use href="#q-w" class="d-ruta"/>
+          <use href="#q-cdc" class="ln-cdc"/>
+          <use href="#q-proy" class="d-ruta"/>
+          <use href="#q-req" class="d-ruta"/>
+          <use href="#q-req2" class="d-ruta"/>
+          <text class="lbl-cdc" x="902" y="196">CDC</text>
+
+          <g>
+            <circle r="7" class="p-oro"><animateMotion dur="3.4s" repeatCount="indefinite" begin="0s"><mpath href="#q-w"/></animateMotion></circle>
+            <circle r="7" class="p-oro"><animateMotion dur="3.4s" repeatCount="indefinite" begin="-1.7s"><mpath href="#q-w"/></animateMotion></circle>
+            <circle r="6" class="p-cafe"><animateMotion dur="1.2s" repeatCount="indefinite" begin="-0.3s"><mpath href="#q-cdc"/></animateMotion></circle>
+            <circle r="6" class="p-cafe"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-0.6s"><mpath href="#q-proy"/></animateMotion></circle>
+            <circle r="6" class="p-cafe"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-1.8s"><mpath href="#q-proy"/></animateMotion></circle>
+            <circle r="6" class="p-web"><animateMotion dur="0.7s" repeatCount="indefinite" begin="0s"><mpath href="#q-req"/></animateMotion></circle>
+            <circle r="6" class="p-web"><animateMotion dur="0.7s" repeatCount="indefinite" begin="-0.35s"><mpath href="#q-req2"/></animateMotion></circle>
+            <circle r="6" class="p-ok"><animateMotion dur="0.7s" repeatCount="indefinite" begin="-0.2s"><mpath href="#q-res2"/></animateMotion></circle>
+            <circle r="6" class="p-ok"><animateMotion dur="0.7s" repeatCount="indefinite" begin="-0.55s"><mpath href="#q-res"/></animateMotion></circle>
+          </g>
+
+          <rect class="d-canal" x="20" y="50" width="170" height="80" rx="14"/>
+          <text class="d-t18" x="38" y="84">Pagar S/ 50</text>
+          <text class="d-sub" x="38" y="108">en la app</text>
+          <rect class="d-canal" x="230" y="50" width="160" height="80" rx="14"/>
+          <text class="d-t18" x="248" y="84">Pagos</text>
+          <text class="d-sub" x="248" y="108">la SAGA</text>
+          <rect class="d-canal" x="430" y="50" width="170" height="80" rx="14"/>
+          <text class="d-t18" x="448" y="84">Adaptador</text>
+          <text class="d-sub" x="448" y="108">cupo de TPS</text>
+          <rect class="d-mf" x="793" y="50" width="190" height="80" rx="14"/>
+          <text class="d-t18" x="811" y="84">Mainframe</text>
+          <text class="d-sub" x="811" y="108">la verdad</text>
+
+          <rect class="d-canal" x="20" y="250" width="170" height="80" rx="14"/>
+          <text class="d-t18" x="38" y="284">Ver mi saldo</text>
+          <text class="d-sub" x="38" y="308">en la app</text>
+          <rect class="d-canal" x="230" y="250" width="160" height="80" rx="14"/>
+          <text class="d-t18" x="248" y="284">Consultas</text>
+          <text class="d-sub" x="248" y="308">responde en ms</text>
+          <rect class="nd-copia" x="430" y="250" width="170" height="80" rx="14"/>
+          <text class="d-t18" x="448" y="284">Copia</text>
+          <text class="d-sub" x="448" y="308">DynamoDB</text>
+          <rect class="d-canal" x="630" y="250" width="130" height="80" rx="14"/>
+          <text class="d-t18" x="646" y="284">Proyector</text>
+          <text class="d-sub" x="646" y="308">la actualiza</text>
+          <rect class="nd-kafka" x="798" y="250" width="180" height="80" rx="14"/>
+          <text class="d-t18" x="816" y="284">Kafka</text>
+          <text class="d-sub" x="816" y="308">pagos y CDC</text>
+        </svg>
+    </div>
+
+    <div class="cqrs-abajo">
+      <div class="telefono revelar" style="--i:1" aria-label="Ejemplo de la app mostrando el saldo">
+        <p class="tel-banco">BancoAndino</p>
+        <p class="tel-lbl">Saldo disponible</p>
+        <p class="tel-saldo">S/ 1&#8239;250.00</p>
+        <p class="tel-act"><span class="tel-punto"></span>actualizado hace <span id="tel-seg">0</span> s</p>
+        <div class="tel-mov"><span>Pago a Luis</span><b>−S/ 50.00</b></div>
+        <div class="tel-mov"><span>Yape recibido</span><b class="tel-mas">+S/ 120.00</b></div>
+        <p class="tel-nota">La copia puede ir unos segundos atrás. La app lo dice.</p>
+      </div>
+      <div class="cqrs-grupos">
+      <div class="grupo revelar">
+        <h3>Lo que ganamos</h3>
+        <p>Ver el saldo <b>ya no consume el mainframe</b>: libera capacidad para pagar. De ahí sale el cupo de 100 TPS del supuesto S5.</p>
+        <p>Las consultas responden en milisegundos, incluso durante el batch nocturno.</p>
+      </div>
+      <div class="grupo revelar" style="--i:1">
+        <h3>Lo que aceptamos</h3>
+        <p>La copia puede ir unos segundos atrás. Eso se llama <b>consistencia eventual</b>.</p>
+        <p>No es peligroso: el débito real siempre lo valida el core. Si no hay saldo, el core rechaza el pago aunque la copia diga otra cosa.</p>
+      </div>
+      </div>
+    </div>
+
+    <div class="terminos">
+      <p><b>CQRS</b> (<i>Command Query Responsibility Segregation</i>): separar las órdenes que cambian datos (comandos) de las preguntas que solo leen (consultas), cada una con su propio camino.</p>
+    </div>
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> la lista de precios en la vitrina. Los clientes consultan sin hacer cola en la caja, y la caja solo cobra. Si cambia un precio, la lista se actualiza un momento después.</p>
+    <p class="frase revelar">En una frase: <b>los pagos van al mainframe; las consultas, a una copia que se actualiza sola.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 8 · PICOS Y FALLAS ============ -->
+<section class="seccion paso" id="paso-8" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 8 de 9 · Picos y fallas</p>
+    <h2>Que aguante el peor día del mes</h2>
+    <p class="problema"><b>El problema:</b> a fin de mes las transacciones se multiplican por 5 y el mainframe tiene un techo de 500 TPS.</p>
+
+    <div class="diagrama-marco revelar">
+      <svg class="diagrama" id="picos-svg" viewBox="0 0 1000 270" role="img" aria-labelledby="p-tit">
+        <title id="p-tit">Los pagos llegan a Kafka, que los guarda en espera; el adaptador los entrega al mainframe a un ritmo fijo</title>
+        <path class="d-ruta" d="M170,135 L240,135"/>
+        <path class="d-ruta" d="M620,135 L930,135"/>
+        <rect class="d-canal" x="20" y="95" width="150" height="80" rx="14"/>
+        <text class="d-t18" x="38" y="129">Clientes</text>
+        <text class="d-sub" x="38" y="153">pagos que llegan</text>
+        <rect class="nd-kafka" x="230" y="30" width="400" height="210" rx="18"/>
+        <text class="d-t18" x="250" y="62">Kafka · sala de espera</text>
+        <g id="picos-puntos"></g>
+        <rect class="d-canal" x="680" y="95" width="140" height="80" rx="14"/>
+        <text class="d-t18" x="696" y="129">Adaptador</text>
+        <text class="d-sub" x="696" y="153">ritmo fijo</text>
+        <g id="picos-mf" class="picos-mf">
+          <rect class="d-mf" x="855" y="85" width="130" height="100" rx="14"/>
+          <text class="d-t18" x="871" y="126">Mainframe</text>
+          <text class="d-sub" x="871" y="152">dentro de</text>
+          <text class="d-sub" x="871" y="172">su cupo</text>
+        </g>
+      </svg>
+    </div>
+    <div class="picos-barra">
+      <button type="button" class="btn btn-alerta" id="picos-rafaga">⚡ Lanzar la ráfaga de fin de mes</button>
+      <p class="picos-dato">En espera en Kafka: <b id="picos-espera">0</b></p>
+      <p class="picos-dato" id="picos-modo">Día normal</p>
+    </div>
+    <p class="pie-diagrama">Mira cómo se llena la sala de espera con la ráfaga, mientras el ritmo hacia el mainframe no cambia. Nada se pierde: solo espera su turno.</p>
+
+    <h3 class="sub-paso">¿Qué pasa si…?</h3>
+    <div class="si-pasa">
+      <div class="si-c revelar" style="--i:0"><b>…a fin de mes todo se multiplica por 5?</b><p>Kafka recibe la ráfaga y Auto Scaling suma copias de cada servicio.</p></div>
+      <div class="si-c revelar" style="--i:1"><b>…el mainframe llega a su cupo?</b><p>El adaptador deja pasar solo su cupo (cubeta de fichas). El resto espera en Kafka.</p></div>
+      <div class="si-c revelar" style="--i:2"><b>…el core se pone lento o se cae?</b><p><i>Circuit breaker</i>: se deja de llamarlo un rato. El pago queda «en proceso» y las consultas siguen funcionando.</p></div>
+      <div class="si-c revelar" style="--i:3"><b>…un mensaje falla una y otra vez?</b><p>Se reintenta esperando cada vez más (<i>backoff</i>) y con algo de azar (<i>jitter</i>). Luego va a la DLQ y se reprocesa con su clave.</p></div>
+      <div class="si-c revelar" style="--i:4"><b>…se cae una zona de AWS?</b><p>Todo corre en tres zonas. MSK, Aurora y DynamoDB se replican solos.</p></div>
+      <div class="si-c revelar" style="--i:5"><b>…llegan bots o un ataque DDoS?</b><p>WAF y Shield los frenan en el borde. API Gateway limita a cada cliente y responde 429.</p></div>
+    </div>
+    <p class="nota-sol">La recuperación del propio mainframe (sus 48 h de RTO) es otro proyecto. Lo nuevo no la empeora.</p>
+
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> el sistema de tickets de turno. La gente espera sentada y la ventanilla atiende a su ritmo, sin que nadie se amontone en el mostrador.</p>
+    <p class="frase revelar">En una frase: <b>Kafka guarda los picos y el adaptador los entrega a un ritmo que el mainframe aguanta.</b></p>
+  </div>
+</section>
+
+<!-- ============ PASO 9 · SEGURIDAD ============ -->
+<section class="seccion seccion-blanca paso" id="paso-9" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Paso 9 de 9 · Seguridad</p>
+    <h2>Que PCI-DSS toque lo menos posible</h2>
+    <p class="problema"><b>El problema:</b> certificar todo el sistema con PCI-DSS (la norma de seguridad para quien maneja tarjetas) sería caro y lento. Y la SBS pide trazabilidad completa.</p>
+
+    <div class="diagrama-marco revelar">
+      <svg class="diagrama" viewBox="0 0 1000 290" role="img" aria-labelledby="z-tit">
+        <title id="z-tit">El número de tarjeta entra a la zona PCI; de ahí solo sale un token hacia el resto de servicios</title>
+        <defs>
+          <path id="z-pan" d="M120,135 L420,135"/>
+          <path id="z-tok" d="M420,135 L880,135"/>
+          <path id="z-bov" d="M420,175 L420,195"/>
+        </defs>
+        <rect class="zona-pci" x="290" y="25" width="400" height="250" rx="20"/>
+        <text class="lbl-pci" x="310" y="54">Zona PCI-DSS · cuenta de AWS aparte</text>
+        <use href="#z-pan" class="ln-malo"/>
+        <use href="#z-tok" class="ln-ok"/>
+        <use href="#z-bov" class="ln"/>
+        <text class="lbl-ok" x="735" y="118" text-anchor="middle">Solo salen tokens</text>
+
+        <rect class="d-canal" x="20" y="95" width="200" height="80" rx="14"/>
+        <text class="d-tit" x="40" y="130">Cliente</text>
+        <text class="d-sub" x="40" y="156">agrega su tarjeta</text>
+        <rect class="nd-aws" x="330" y="95" width="180" height="80" rx="14"/>
+        <text class="d-tit" x="348" y="130">Tokenización</text>
+        <text class="d-sub" x="348" y="156">cambia el número</text>
+        <rect class="d-mf" x="330" y="195" width="180" height="64" rx="14"/>
+        <text class="d-t18" x="348" y="222">Bóveda cifrada</text>
+        <text class="d-sub" x="348" y="246">llaves en el HSM</text>
+        <rect class="d-canal" x="780" y="95" width="200" height="80" rx="14"/>
+        <text class="d-tit" x="800" y="130">Servicios</text>
+        <text class="d-sub" x="800" y="156">solo ven tokens</text>
+
+        <g class="pill-mov">
+          <rect class="pill-pan" x="-102" y="-16" width="204" height="32" rx="16"/>
+          <text class="pill-mov-t" x="0" y="5" text-anchor="middle">4111 1111 1111 1111</text>
+          <animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.35;1"><mpath href="#z-pan"/></animateMotion>
+          <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.05;0.33;0.38;1" dur="5s" repeatCount="indefinite"/>
+        </g>
+        <g class="pill-mov">
+          <rect class="pill-tok" x="-82" y="-16" width="164" height="32" rx="16"/>
+          <text class="pill-mov-t" x="0" y="5" text-anchor="middle">tok_8F2A·91C3</text>
+          <animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.45;0.85;1"><mpath href="#z-tok"/></animateMotion>
+          <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.42;0.47;0.82;0.88;1" dur="5s" repeatCount="indefinite"/>
+        </g>
+      </svg>
+    </div>
+    <p class="pie-diagrama">El número de tarjeta entra a la zona PCI y se queda ahí. Afuera solo viaja un <b>token</b>: un reemplazo que no sirve fuera del sistema.</p>
+
+    <div class="controles">
+      <div class="control revelar" style="--i:0"><b>Clientes</b><p>Cognito con MFA, sin códigos por SMS.</p></div>
+      <div class="control revelar" style="--i:1"><b>Entrada</b><p>API Gateway con JWT, más WAF y Shield en el borde.</p></div>
+      <div class="control revelar" style="--i:2"><b>Llaves y secretos</b><p>CloudHSM (o el HSM actual), KMS y Secrets Manager.</p></div>
+      <div class="control revelar" style="--i:3"><b>Red</b><p>Subredes privadas, Direct Connect y TLS también por dentro.</p></div>
+      <div class="control revelar" style="--i:4"><b>Cuentas</b><p>Una cuenta de AWS por ambiente, y la zona PCI aparte.</p></div>
+      <div class="control revelar" style="--i:5"><b>Vigilancia</b><p>CloudTrail, GuardDuty y Security Hub con el estándar PCI DSS.</p></div>
+    </div>
+    <p class="banda-clara revelar"><b>Para la SBS:</b> cada pago deja una cadena de eventos con su número único, guardada en S3 sin poder borrarse. Así se reconstruye cualquier pago y salen los reportes en tiempo real.</p>
+
+    <p class="analogia-linea revelar"><span aria-hidden="true">🏪</span> <b>Analogía:</b> la caja fuerte de la tienda. Solo el encargado tiene la llave; los demás trabajan con vales que no valen nada fuera de la tienda.</p>
+    <p class="frase revelar">En una frase: <b>solo un servicio ve tarjetas, así que solo esa zona pequeña entra en la auditoría PCI-DSS.</b></p>
+  </div>
+</section>
+
+<!-- ============ TODO JUNTO ============ -->
+<section class="seccion oscura" id="todo" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Todo junto</p>
+    <h2>La arquitectura completa</h2>
+    <p class="lead">Toca cualquier caja para ver qué hace, o sigue el recorrido de un pago de principio a fin.</p>
+
+    <div class="diagrama-marco marco-arq revelar">
+      <svg class="diagrama diagrama-arq" id="arq-svg" viewBox="0 0 1664 690" role="img" aria-labelledby="a-tit">
+        <title id="a-tit">Arquitectura completa: clientes, borde, API Gateway, microservicios, Kafka, datos, adaptador, API de saldos y mainframe</title>
+        <defs>
+          <path id="a1" d="M180,139 L236,139"/>
+          <path id="a2" d="M356,214 L356,270"/>
+          <path id="a3" d="M476,360 L524,360"/>
+          <path id="a4a" d="M884,245 L932,245"/>
+          <path id="a4b" d="M932,270 L884,270"/>
+          <path id="a5a" d="M694,450 L694,510"/>
+          <path id="a5b" d="M714,510 L714,450"/>
+          <path id="a6a" d="M1102,450 L1102,510"/>
+          <path id="a6b" d="M1122,510 L1122,450"/>
+          <path id="a7" d="M1292,595 L1364,595"/>
+          <path id="a8" d="M1502,510 L1502,450"/>
+          <path id="a9" d="M1364,330 L1292,330"/>
+        </defs>
+        <rect class="arq-zona-aws" x="212" y="0" width="1104" height="690" rx="22"/>
+        <text class="arq-zona-t" x="236" y="36">Nube AWS · tres zonas de disponibilidad</text>
+        <rect class="arq-zona-dc" x="1340" y="0" width="324" height="690" rx="22"/>
+        <text class="arq-zona-t" x="1362" y="36">Data center</text>
+
+        <g class="arq-lineas">
+          <use href="#a1"/><use href="#a2"/><use href="#a3"/><use href="#a4a"/><use href="#a4b"/><use href="#a5a"/><use href="#a5b"/>
+          <use href="#a6a"/><use href="#a6b"/><use href="#a7"/><use href="#a8"/>
+        </g>
+        <use href="#a9" class="arq-cdc"/>
+        <text class="arq-cdc-t" x="1328" y="314" text-anchor="middle">CDC</text>
+
+        <g class="arq-nodo" data-nodo="clientes" tabindex="0" role="button" aria-label="Clientes">
+          <rect class="arq-caja" x="0" y="64" width="180" height="150" rx="16"/>
+          <text class="arq-t" x="20" y="110">Clientes</text>
+          <text class="arq-s" x="20" y="146">App y web</text>
+        </g>
+        <g class="arq-nodo" data-nodo="borde" tabindex="0" role="button" aria-label="Borde">
+          <rect class="arq-caja" x="236" y="64" width="240" height="150" rx="16"/>
+          <text class="arq-t" x="256" y="110">Borde</text>
+          <text class="arq-s" x="256" y="146">CloudFront</text>
+          <text class="arq-s" x="256" y="176">WAF y Shield</text>
+        </g>
+        <g class="arq-nodo" data-nodo="apigw" tabindex="0" role="button" aria-label="API Gateway">
+          <rect class="arq-caja" x="236" y="270" width="240" height="180" rx="16"/>
+          <text class="arq-t" x="256" y="316">API Gateway</text>
+          <text class="arq-s" x="256" y="352">JWT de Cognito</text>
+          <text class="arq-s" x="256" y="382">Throttling</text>
+          <text class="arq-s" x="256" y="412">Validación</text>
+        </g>
+        <g class="arq-nodo" data-nodo="micro" tabindex="0" role="button" aria-label="Microservicios">
+          <rect class="arq-caja" x="524" y="64" width="360" height="386" rx="16"/>
+          <text class="arq-t" x="548" y="110">Microservicios</text>
+          <text class="arq-s arq-s-tenue" x="548" y="142">en Amazon EKS</text>
+          <text class="arq-s" x="548" y="196">• Pagos · SAGA</text>
+          <text class="arq-s" x="548" y="232">• Consultas · CQRS</text>
+          <text class="arq-s" x="548" y="268">• Antifraude y límites</text>
+          <text class="arq-s" x="548" y="304">• Notificaciones</text>
+          <text class="arq-s" x="548" y="340">• Conciliación</text>
+          <text class="arq-s" x="548" y="376">• Tokenización · PCI</text>
+        </g>
+        <g class="arq-nodo arq-kafka" data-nodo="kafka" tabindex="0" role="button" aria-label="Kafka">
+          <rect class="arq-caja" x="932" y="64" width="360" height="386" rx="16"/>
+          <text class="arq-t" x="956" y="110">Kafka</text>
+          <text class="arq-s arq-s-tenue" x="956" y="142">Amazon MSK</text>
+          <text class="arq-s" x="956" y="196">pagos.comandos</text>
+          <text class="arq-s" x="956" y="232">pagos.eventos</text>
+          <text class="arq-s" x="956" y="268">core.movimientos</text>
+          <text class="arq-s" x="956" y="304">pagos.dlq</text>
+          <text class="arq-s arq-s-tenue" x="956" y="376">Guarda los eventos</text>
+        </g>
+        <g class="arq-nodo" data-nodo="vigilancia" tabindex="0" role="button" aria-label="Vigilancia">
+          <rect class="arq-caja" x="236" y="510" width="240" height="170" rx="16"/>
+          <text class="arq-t" x="256" y="556">Vigilancia</text>
+          <text class="arq-s" x="256" y="592">CloudTrail</text>
+          <text class="arq-s" x="256" y="622">Security Hub</text>
+        </g>
+        <g class="arq-nodo" data-nodo="datos" tabindex="0" role="button" aria-label="Datos">
+          <rect class="arq-caja" x="524" y="510" width="360" height="170" rx="16"/>
+          <text class="arq-t" x="548" y="556">Datos</text>
+          <text class="arq-s" x="548" y="592">Aurora: pagos y outbox</text>
+          <text class="arq-s" x="548" y="622">DynamoDB: la copia</text>
+          <text class="arq-s" x="548" y="652">S3: auditoría SBS</text>
+        </g>
+        <g class="arq-nodo" data-nodo="adaptador" tabindex="0" role="button" aria-label="Adaptador del core">
+          <rect class="arq-caja" x="932" y="510" width="360" height="170" rx="16"/>
+          <text class="arq-t" x="956" y="556">Adaptador del core</text>
+          <text class="arq-s" x="956" y="592">Traduce y limita los TPS</text>
+          <text class="arq-s" x="956" y="622">Sale por Direct Connect</text>
+        </g>
+        <g class="arq-nodo arq-dc" data-nodo="mainframe" tabindex="0" role="button" aria-label="Mainframe">
+          <rect class="arq-caja" x="1364" y="64" width="276" height="386" rx="16"/>
+          <text class="arq-t" x="1386" y="110">Mainframe</text>
+          <text class="arq-s arq-s-tenue" x="1386" y="142">IBM z14</text>
+          <text class="arq-s" x="1386" y="196">Fuente de verdad</text>
+          <text class="arq-s" x="1386" y="226">de los saldos</text>
+          <text class="arq-s" x="1386" y="290">COBOL y DB2</text>
+          <text class="arq-s" x="1386" y="320">Batch de 8 h</text>
+        </g>
+        <g class="arq-nodo arq-dc" data-nodo="saldos" tabindex="0" role="button" aria-label="API de saldos">
+          <rect class="arq-caja" x="1364" y="510" width="276" height="170" rx="16"/>
+          <text class="arq-t" x="1386" y="556">API de saldos</text>
+          <text class="arq-s" x="1386" y="592">Privada</text>
+          <text class="arq-s" x="1386" y="622">Ya existe (S1)</text>
+        </g>
+
+        <g class="arq-puntos">
+          <circle r="8" class="p-app"><animateMotion dur="1s" repeatCount="indefinite" begin="0s"><mpath href="#a1"/></animateMotion></circle>
+          <circle r="8" class="p-app"><animateMotion dur="1s" repeatCount="indefinite" begin="-0.3s"><mpath href="#a2"/></animateMotion></circle>
+          <circle r="8" class="p-app"><animateMotion dur="1s" repeatCount="indefinite" begin="-0.6s"><mpath href="#a3"/></animateMotion></circle>
+          <circle r="8" class="p-oro"><animateMotion dur="1.2s" repeatCount="indefinite" begin="-0.2s"><mpath href="#a4a"/></animateMotion></circle>
+          <circle r="8" class="p-oro"><animateMotion dur="1.2s" repeatCount="indefinite" begin="-0.8s"><mpath href="#a4b"/></animateMotion></circle>
+          <circle r="8" class="p-web"><animateMotion dur="1.4s" repeatCount="indefinite" begin="-0.4s"><mpath href="#a5a"/></animateMotion></circle>
+          <circle r="8" class="p-web"><animateMotion dur="1.4s" repeatCount="indefinite" begin="-1.1s"><mpath href="#a5b"/></animateMotion></circle>
+          <circle r="8" class="p-oro"><animateMotion dur="1.4s" repeatCount="indefinite" begin="-0.5s"><mpath href="#a6a"/></animateMotion></circle>
+          <circle r="8" class="p-oro"><animateMotion dur="1.4s" repeatCount="indefinite" begin="-1.2s"><mpath href="#a6b"/></animateMotion></circle>
+          <circle r="8" class="p-oro"><animateMotion dur="1.6s" repeatCount="indefinite" begin="-0.3s"><mpath href="#a7"/></animateMotion></circle>
+          <circle r="8" class="p-oro"><animateMotion dur="1.2s" repeatCount="indefinite" begin="-0.9s"><mpath href="#a8"/></animateMotion></circle>
+          <circle r="8" class="p-cafe"><animateMotion dur="1.6s" repeatCount="indefinite" begin="-0.6s"><mpath href="#a9"/></animateMotion></circle>
+        </g>
+      </svg>
+    </div>
+
+    <div class="arq-panel">
+      <div class="arq-info" aria-live="polite">
+        <p class="arq-info-t" id="arq-titulo">Toca una caja</p>
+        <p class="arq-info-d" id="arq-texto">Cada caja del diagrama es una pieza de la solución. Tócala para ver qué hace y en qué paso la explicamos.</p>
+        <a class="arq-info-link" id="arq-enlace" href="#paso-1" hidden>Ver el paso →</a>
+      </div>
+      <button type="button" class="btn" id="arq-recorrido">▶ Seguir un pago de principio a fin</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOJA DE RUTA ============ -->
+<section class="seccion" id="ruta" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Cómo llegar</p>
+    <h2>Hoja de ruta: de menor a mayor riesgo</h2>
+    <p class="lead">No se lanza todo de golpe. Primero lo que solo lee; al final, lo que maneja tarjetas.</p>
+
+    <div class="ruta revelar">
+      <div class="ruta-linea"><span class="ruta-avance"></span></div>
+      <div class="fases-r">
+        <div class="fase-r" style="--i:0"><span class="fase-punto"></span><p class="fase-mes">Meses 1 a 3</p><h3>Cimientos</h3><p>Direct Connect, cuentas de AWS, Kafka (MSK), el adaptador del core y la seguridad base.</p><p class="fase-entrega">El cliente aún no ve nada, pero todo queda listo.</p></div>
+        <div class="fase-r" style="--i:1"><span class="fase-punto"></span><p class="fase-mes">Meses 4 y 5</p><h3>Consultas (CQRS)</h3><p>Saldos y movimientos desde la copia, en la app nueva.</p><p class="fase-entrega">Poco riesgo: solo se lee. Y ya libera al mainframe.</p></div>
+        <div class="fase-r" style="--i:2"><span class="fase-punto"></span><p class="fase-mes">Meses 6 a 8</p><h3>Pagos (SAGA)</h3><p>Primero entre clientes de BancoAndino; después a otros bancos y con QR.</p><p class="fase-entrega">Pagos 24/7 desde el celular.</p></div>
+        <div class="fase-r" style="--i:3"><span class="fase-punto"></span><p class="fase-mes">Meses 9 a 12</p><h3>PCI-DSS</h3><p>Tarjetas en la zona aislada y auditoría de esos componentes.</p><p class="fase-entrega">Componentes certificados.</p></div>
+      </div>
+    </div>
+    <div class="despues revelar">
+      <p class="ceja">Después</p>
+      <p>Apagar el mainframe por partes (patrón <b>strangler fig</b>: lo nuevo rodea a lo viejo hasta que se puede apagar). Y no construir un core desde cero: usar uno moderno que ya exista en el mercado.</p>
+    </div>
+    <p class="nota-sol">Las duraciones son supuestos para ordenar el trabajo, no un compromiso de fechas.</p>
+  </div>
+</section>
+
+<!-- ============ DECISIONES Y MÉTRICAS ============ -->
+<section class="seccion seccion-blanca" id="decisiones" data-seccion>
+  <div class="contenedor">
+    <p class="ceja">Cómo comprobarlo</p>
+    <h2>Decisiones clave y cómo sabremos que funciona</h2>
+    <p class="lead">Cada decisión con su alternativa, su razón y cuándo la revisaríamos.</p>
+
+    <div class="adrs">
+      <div class="adr revelar" style="--i:0"><p class="adr-t">El mainframe sigue siendo la fuente de verdad</p><p><span>En vez de</span>migrar el core ahora.</p><p><span>Porque</span>es lo más riesgoso, y el negocio pide pagos digitales, no un core nuevo.</p><p><span>La revisamos si</span>su costo sigue creciendo.</p></div>
+      <div class="adr revelar" style="--i:1"><p class="adr-t">Kafka (MSK) como columna de eventos</p><p><span>En vez de</span>solo SQS o EventBridge.</p><p><span>Porque</span>guarda, ordena y deja releer los eventos.</p><p><span>La revisamos si</span>el volumen es bajo y no hace falta releer.</p></div>
+      <div class="adr revelar" style="--i:2"><p class="adr-t">SAGA orquestada</p><p><span>En vez de</span>SAGA coreografiada.</p><p><span>Porque</span>un solo lugar ve cada pago: trazabilidad para la SBS.</p><p><span>La revisamos si</span>el orquestador se vuelve un cuello de botella.</p></div>
+      <div class="adr revelar" style="--i:3"><p class="adr-t">CQRS con una copia de lectura</p><p><span>En vez de</span>leer siempre del core.</p><p><span>Porque</span>protege los 500 TPS del mainframe.</p><p><span>La revisamos si</span>los clientes reclaman por saldos atrasados.</p></div>
+    </div>
+
+    <h3 class="sub-paso">Cuatro números para saber si funciona</h3>
+    <div class="metricas-sol">
+      <div class="metrica-s revelar" style="--i:0"><p class="m-n" data-contar="100" data-prefijo="&lt; ">&lt; 100</p><p class="m-d">TPS de la app al mainframe: su cupo</p></div>
+      <div class="metrica-s revelar" style="--i:1"><p class="m-n" data-contar="2" data-prefijo="&lt; " data-sufijo=" s">&lt; 2 s</p><p class="m-d">para completar el 95 % de los pagos</p></div>
+      <div class="metrica-s revelar" style="--i:2"><p class="m-n">0</p><p class="m-d">pagos duplicados en la conciliación</p></div>
+      <div class="metrica-s revelar" style="--i:3"><p class="m-n" data-contar="5" data-prefijo="&lt; " data-sufijo=" s">&lt; 5 s</p><p class="m-d">de atraso de la copia de lectura</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CIERRE ============ -->
+<section class="seccion oscura" id="cierre">
+  <div class="contenedor">
+    <p class="ceja">Cierre</p>
+    <h2>Las tres reglas, cumplidas</h2>
+    <div class="reglas">
+      <div class="regla revelar" style="--i:0"><p class="regla-num">REGLA 1 · NO ROMPER EL CORE</p><h3>El mainframe se protege</h3><p>Sigue siendo la fuente de verdad. Solo lo toca el adaptador, por una API que ya existe.</p></div>
+      <div class="regla revelar" style="--i:1"><p class="regla-num">REGLA 2 · NO PASAR LOS 500 TPS</p><h3>Menos carga, a ritmo fijo</h3><p>CQRS saca las consultas, Kafka guarda los picos y el adaptador respeta un cupo.</p></div>
+      <div class="regla revelar" style="--i:2"><p class="regla-num">REGLA 3 · SBS Y PCI-DSS</p><h3>Todo queda registrado</h3><p>Eventos con número único en S3, sin poder borrarse. Las tarjetas viven en una zona aislada.</p></div>
+    </div>
+    <p class="frase revelar">En una frase: <b>el mainframe no se toca; se protege, y todo lo nuevo se construye a su alrededor.</b></p>
+    <div class="cierre-enlaces">
+      <a class="boton" href="index.html">← Volver al problema</a>
+      <a class="boton boton-sec" href="#inicio">Volver arriba ↑</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="contenedor">
+    <p>Caso de estudio del curso de Arquitectura de Software. Los supuestos, cupos y duraciones son estimaciones del equipo.</p>
+    <p>Hecho con HTML, CSS, JavaScript y SVG animado.</p>
+  </div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/solucion.js"></script>
+</body>
+</html>

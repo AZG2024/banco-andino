@@ -57,6 +57,8 @@ b, strong { font-weight: 700; }
   color: var(--acento-osc);
 }
 .oscura .ceja, .hero .ceja { color: var(--acento); }
+.seccion > .contenedor > .ceja { font-size: clamp(18px, 1.9vw, 26px); letter-spacing: .1em; }
+.seccion:not(.seccion-blanca) .diagrama-marco { background: var(--blanco); }
 
 h2 { font-size: clamp(34px, 4.6vw, 58px); margin-top: 14px; max-width: 20ch; letter-spacing: -0.01em; }
 .lead { font-size: clamp(18px, 1.6vw, 21px); color: var(--texto); max-width: 62ch; margin-top: 18px; }
@@ -298,6 +300,8 @@ h2 { font-size: clamp(34px, 4.6vw, 58px); margin-top: 14px; max-width: 20ch; let
 }
 .siguiente b { display: block; font-family: var(--fuente-titulo); font-size: 28px; color: var(--claro); margin-top: 4px; }
 .siguiente p:last-child { color: var(--texto-claro); }
+a.siguiente { text-decoration: none; color: inherit; transition: border-color .2s, background .2s; }
+a.siguiente:hover { border-color: var(--acento); background: rgba(224, 159, 62, .06); }
 .pronto { font-weight: 700; font-size: 15px; color: var(--osc); background: var(--acento); padding: 8px 18px; border-radius: 999px; }
 
 footer { background: var(--osc2); color: var(--nube-borde); font-size: 14px; padding: 28px 0; }
