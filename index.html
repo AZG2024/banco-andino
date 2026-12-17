@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BancoAndino · Parte 1: el problema</title>
-  <meta name="description" content="Caso de estudio de Arquitectura de Software: por qué BancoAndino necesita pagos digitales sin poner en riesgo su mainframe.">
+  <title>BancoAndino · El problema y la solución en 1 minuto</title>
+  <meta name="description" content="Un mainframe de 40 años con un techo de 500 TPS frente a Yape y Plin: cómo lanzar pagos digitales sin tocar el core, con Kafka, CQRS y SAGA.">
   <meta name="theme-color" content="#07080B">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -13,8 +13,8 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BancoAndino">
   <meta property="og:locale" content="es_PE">
-  <meta property="og:title" content="BancoAndino · Parte 1: el problema">
-  <meta property="og:description" content="Caso de estudio de Arquitectura de Software: por qué BancoAndino necesita pagos digitales sin poner en riesgo su mainframe.">
+  <meta property="og:title" content="BancoAndino · El problema y la solución en 1 minuto">
+  <meta property="og:description" content="Un mainframe de 40 años con un techo de 500 TPS frente a Yape y Plin: cómo lanzar pagos digitales sin tocar el core, con Kafka, CQRS y SAGA.">
   <meta property="og:url" content="https://banco-andino-theta.vercel.app/">
   <meta property="og:image" content="https://banco-andino-theta.vercel.app/og.png">
   <meta property="og:image:type" content="image/png">
@@ -22,330 +22,163 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logo de BancoAndino sobre fondo oscuro">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="BancoAndino · Parte 1: el problema">
-  <meta name="twitter:description" content="Caso de estudio de Arquitectura de Software: por qué BancoAndino necesita pagos digitales sin poner en riesgo su mainframe.">
+  <meta name="twitter:title" content="BancoAndino · El problema y la solución en 1 minuto">
+  <meta name="twitter:description" content="Un mainframe de 40 años con un techo de 500 TPS frente a Yape y Plin: cómo lanzar pagos digitales sin tocar el core, con Kafka, CQRS y SAGA.">
   <meta name="twitter:image" content="https://banco-andino-theta.vercel.app/og.png">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/estilos.css">
-  <script>document.documentElement.classList.add('js');</script>
-  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <link rel="stylesheet" href="css/minimo.css">
 </head>
 <body>
 
-<div class="progreso" aria-hidden="true"><div class="progreso-barra" id="progreso"></div></div>
+<main class="mn">
+  <div class="contenedor mn-marco">
 
-<nav class="puntos" aria-label="Secciones">
-  <a href="#inicio"><span>Inicio</span></a>
-  <a href="#banco"><span>El banco</span></a>
-  <a href="#hoy"><span>Cómo funciona hoy</span></a>
-  <a href="#techo"><span>El techo</span></a>
-  <a href="#dolores"><span>Lo que duele</span></a>
-  <a href="#reto"><span>El reto</span></a>
-</nav>
+    <header class="mn-cab">
+      <span class="mn-marca"><img src="favicon.svg" alt="" width="28" height="28">BancoAndino</span>
+      <span class="mn-etiqueta">Proyecto final · Arquitectura de Software</span>
+    </header>
 
-<!-- ============ PORTADA ============ -->
-<header class="hero" id="inicio" data-seccion>
-  <div class="hero-texto">
-    <p class="ceja">Proyecto final · Arquitectura de Software</p>
-    <h1>BancoAndino</h1>
-    <p class="hero-sub">Parte 1 · <strong>El problema</strong>. Un banco con 40 años de historia, un solo cerebro que lo procesa todo y clientes que ya pagan con el celular.</p>
-    <p class="hero-datos">Lima, Perú · 120 agencias · 350 ATMs · 850&#8239;000 clientes</p>
-    <a class="boton" href="#banco">Empezar <span aria-hidden="true">↓</span></a>
-  </div>
-
-  <div class="hero-3d" id="hero-3d">
-    <canvas id="escena3d" aria-label="Animación: transacciones de la app, la web, los ATMs y las agencias viajando hacia un mismo mainframe"></canvas>
-    <div class="etiquetas3d" aria-hidden="true">
-      <span class="et3d" data-ancla="app" style="--c: var(--c-app)">App móvil</span>
-      <span class="et3d" data-ancla="web" style="--c: var(--c-web)">Banca por internet</span>
-      <span class="et3d" data-ancla="atm" style="--c: var(--c-atm)">350 ATMs</span>
-      <span class="et3d" data-ancla="agencias" style="--c: var(--c-agencias)">120 agencias</span>
-      <span class="et3d et3d-main" data-ancla="mainframe">Mainframe IBM z14</span>
-    </div>
-    <div class="respaldo-3d" aria-hidden="true">
-      <div class="r-mf">Mainframe IBM z14<small>Todo pasa por aquí</small></div>
-    </div>
-    <p class="hero-pista">Cada chispa es una transacción. Todas van al mismo lugar.</p>
-  </div>
-</header>
-
-<!-- ============ PROBLEMA | SOLUCIÓN ============ -->
-<nav class="partes" aria-label="Partes del proyecto">
-  <div class="contenedor partes-fila">
-    <a class="parte parte-actual" href="#inicio" aria-current="page">
-      <span class="parte-num">1</span>
-      <span class="parte-txt"><b>El problema</b><span>Cómo funciona hoy y por qué ya no alcanza</span></span>
-      <span class="parte-marca">Estás aquí</span>
-    </a>
-    <a class="parte" href="solucion.html">
-      <span class="parte-num">2</span>
-      <span class="parte-txt"><b>La solución</b><span>La arquitectura en 9 pasos, animada</span></span>
-      <span class="parte-marca" aria-hidden="true">→</span>
-    </a>
-  </div>
-</nav>
-
-<main>
-
-<!-- ============ 1 · EL BANCO ============ -->
-<section class="seccion" id="banco" data-seccion>
-  <div class="contenedor">
-    <p class="ceja">1 · Conoce al banco</p>
-    <h2>Un banco grande, con sede en Lima y presencia en todo el Perú</h2>
-
-    <div class="cifras">
-      <div class="cifra revelar" style="--i:0"><span class="cifra-num" data-contar="120">120</span><span class="cifra-txt">agencias</span></div>
-      <div class="cifra revelar" style="--i:1"><span class="cifra-num" data-contar="350">350</span><span class="cifra-txt">cajeros automáticos (ATMs)</span></div>
-      <div class="cifra revelar" style="--i:2"><span class="cifra-num" data-contar="3200">3&#8239;200</span><span class="cifra-txt">empleados</span></div>
-      <div class="cifra revelar" style="--i:3"><span class="cifra-num" data-contar="850000">850&#8239;000</span><span class="cifra-txt">clientes</span></div>
-      <div class="cifra cifra-acento revelar" style="--i:4"><span class="cifra-num" data-contar="2.8" data-decimales="1" data-prefijo="S/ ">S/ 2.8</span><span class="cifra-txt">mil millones en activos</span></div>
+    <div class="mn-pregunta">
+      <h1>Arquitectura para la nueva app de pagos digitales de BancoAndino</h1>
+      <p class="mn-contexto">Sus componentes, cómo se comunican y cómo se integran con el mainframe que ya tiene el banco.</p>
     </div>
 
-    <h3 class="subtitulo">Y todos los días se mueve muchísimo</h3>
-    <div class="cifras">
-      <div class="cifra revelar" style="--i:0"><span class="cifra-num" data-contar="2.8" data-decimales="1" data-sufijo=" M">2.8 M</span><span class="cifra-txt">transacciones al día, entre ATMs, web y agencias</span></div>
-      <div class="cifra revelar" style="--i:1"><span class="cifra-num" data-contar="320000">320&#8239;000</span><span class="cifra-txt">usuarios activos al mes en la app</span></div>
-      <div class="cifra revelar" style="--i:2"><span class="cifra-num" data-contar="8" data-sufijo=" h">8 h</span><span class="cifra-txt">de proceso nocturno (batch) para cuadrar las cuentas</span></div>
-      <div class="cifra cifra-alerta revelar" style="--i:3"><span class="cifra-num" data-contar="400" data-prefijo="+" data-sufijo=" %">+400 %</span><span class="cifra-txt">más transacciones a fin de mes</span></div>
-    </div>
+    <div class="mn-cajas">
 
-    <p class="frase revelar">En una frase: <b>un banco que mueve millones de operaciones al día y tiene que funcionar siempre.</b></p>
-  </div>
-</section>
+      <!-- ============ 01 · EL PROBLEMA ============ -->
+      <section class="mn-caja mn-problema" aria-labelledby="t-problema">
+        <p class="mn-pill">01 · El problema</p>
+        <h2 id="t-problema">Un mainframe de 40 años, al límite</h2>
 
-<!-- ============ 2 · CÓMO FUNCIONA HOY ============ -->
-<section class="seccion seccion-blanca" id="hoy" data-seccion>
-  <div class="contenedor">
-    <p class="ceja">2 · Cómo funciona hoy</p>
-    <h2>Todo pasa por un solo cerebro: el mainframe</h2>
-    <p class="lead">La web, la app, los ATMs y las agencias le hablan directo al mismo equipo. Ahí viven los saldos de todos los clientes.</p>
+        <div class="mn-visual" role="img" aria-label="A fin de mes el mainframe llega a unos 450 TPS; con la app nueva pasaría a 550, por encima de su techo de 500.">
+          <div class="mn-lectura">
+            <span>TPS a fin de mes</span>
+            <b class="mn-num" aria-hidden="true"></b>
+          </div>
+          <div class="mn-pista">
+            <div class="mn-relleno"></div>
+            <div class="mn-techo"><span>techo 500</span></div>
+          </div>
+          <div class="mn-escala" aria-hidden="true">
+            <span>0</span><span>600</span>
+          </div>
+          <p class="mn-medidor-ley" aria-hidden="true"><span class="mn-ley-hoy">Hoy ≈ 450</span><span class="mn-ley-app">Con la app ≈ 550</span></p>
+        </div>
 
-    <div class="diagrama-marco revelar">
-      <svg class="diagrama" viewBox="0 0 1000 500" role="img" aria-labelledby="diag-tit">
-        <title id="diag-tit">Los cuatro canales del banco envían sus transacciones por una sola puerta al mainframe</title>
-        <defs>
-          <path id="ruta-web" d="M270,62 C450,62 470,250 632,250"/>
-          <path id="ruta-app" d="M270,182 C450,182 470,250 632,250"/>
-          <path id="ruta-atm" d="M270,302 C450,302 470,250 632,250"/>
-          <path id="ruta-agencias" d="M270,422 C450,422 470,250 632,250"/>
-        </defs>
+        <div class="mn-hoy">
+          <p class="mn-hoy-t">Hoy, todo entra por una sola puerta</p>
+          <div class="mn-hoy-fila">
+            <span class="mn-canal">Web</span><span class="mn-canal">App SOAP</span><span class="mn-canal">350 ATMs</span><span class="mn-canal">120 agencias</span>
+            <span class="mn-flecha" aria-hidden="true">→</span>
+            <span class="mn-canal mn-canal-mf">Mainframe z14 · COBOL · DB2</span>
+          </div>
+        </div>
 
-        <use href="#ruta-web" class="d-ruta"/>
-        <use href="#ruta-app" class="d-ruta"/>
-        <use href="#ruta-atm" class="d-ruta"/>
-        <use href="#ruta-agencias" class="d-ruta"/>
+        <ul class="mn-datos">
+          <li><b>40&#8239;%</b><span>de los pagos digitales ya son de Yape, Plin y Tunki. El banco necesita su propia app.</span></li>
+          <li><b>500 TPS</b><span>es el máximo del mainframe. A fin de mes ya llega a ~450; con la app pasaría de 550.</span></li>
+          <li><b>6 meses</b><span>tarda cada integración: no hay APIs, todo es COBOL.</span></li>
+          <li><b>48 h</b><span>para volver si se cae, y la SBS exige trazabilidad completa.</span></li>
+        </ul>
 
-        <!-- Canales -->
-        <g>
-          <rect class="d-canal" x="10" y="20" width="260" height="84" rx="14"/>
-          <text class="d-tit" x="34" y="56">Banca por internet</text>
-          <text class="d-sub" x="34" y="82">JSF y PrimeFaces en WebSphere 8.5</text>
-          <circle cx="270" cy="62" r="7" class="p-web"/>
-        </g>
-        <g>
-          <rect class="d-canal" x="10" y="140" width="260" height="84" rx="14"/>
-          <text class="d-tit" x="34" y="176">App móvil</text>
-          <text class="d-sub" x="34" y="202">iOS y Android, con SOAP</text>
-          <circle cx="270" cy="182" r="7" class="p-app"/>
-        </g>
-        <g>
-          <rect class="d-canal" x="10" y="260" width="260" height="84" rx="14"/>
-          <text class="d-tit" x="34" y="296">350 ATMs</text>
-          <text class="d-sub" x="34" y="322">En todo el país</text>
-          <circle cx="270" cy="302" r="7" class="p-atm"/>
-        </g>
-        <g>
-          <rect class="d-canal" x="10" y="380" width="260" height="84" rx="14"/>
-          <text class="d-tit" x="34" y="416">120 agencias</text>
-          <text class="d-sub" x="34" y="442">Ventanilla y plataforma</text>
-          <circle cx="270" cy="422" r="7" class="p-agencias"/>
-        </g>
+        <a class="mn-enlace" href="problema.html">Ver el problema completo →</a>
+      </section>
 
-        <!-- Mainframe -->
-        <rect class="d-mf" x="640" y="40" width="350" height="420" rx="18"/>
-        <text class="d-tit d-tit-mf" x="664" y="82">Mainframe IBM z14</text>
-        <text class="d-sub" x="664" y="108">Un solo equipo, dividido en LPARs</text>
-        <rect class="d-item" x="660" y="130" width="310" height="64" rx="10"/>
-        <text class="d-item-tit" x="678" y="157">Core bancario en COBOL</text>
-        <text class="d-item-sub" x="678" y="180">Programado hace 40 años</text>
-        <rect class="d-item" x="660" y="210" width="310" height="64" rx="10"/>
-        <text class="d-item-tit" x="678" y="237">DB2 z/OS · 15 TB</text>
-        <text class="d-item-sub" x="678" y="260">Las cuentas y toda la historia</text>
-        <rect class="d-item" x="660" y="290" width="310" height="64" rx="10"/>
-        <text class="d-item-tit" x="678" y="317">RACF y HSM</text>
-        <text class="d-item-sub" x="678" y="340">Quién entra y dónde están las llaves</text>
-        <rect class="d-item" x="660" y="370" width="310" height="64" rx="10"/>
-        <text class="d-item-tit" x="678" y="397">Batch nocturno · 8 h</text>
-        <text class="d-item-sub" x="678" y="420">Cuadra todo el día, cada noche</text>
-        <rect class="d-puerta" x="628" y="226" width="16" height="48" rx="4"/>
+      <!-- ============ 02 · LA SOLUCIÓN ============ -->
+      <section class="mn-caja mn-solucion" aria-labelledby="t-solucion">
+        <p class="mn-pill">02 · La solución</p>
+        <h2 id="t-solucion">Una plataforma nueva en AWS que protege al mainframe</h2>
 
-        <!-- Transacciones viajando -->
-        <g class="d-puntos">
-          <circle r="6" class="p-web"><animateMotion dur="2.8s" repeatCount="indefinite" begin="0s"><mpath href="#ruta-web"/></animateMotion></circle>
-          <circle r="6" class="p-web"><animateMotion dur="2.8s" repeatCount="indefinite" begin="-1.4s"><mpath href="#ruta-web"/></animateMotion></circle>
-          <circle r="6" class="p-app"><animateMotion dur="2.2s" repeatCount="indefinite" begin="-0.3s"><mpath href="#ruta-app"/></animateMotion></circle>
-          <circle r="6" class="p-app"><animateMotion dur="2.2s" repeatCount="indefinite" begin="-1.1s"><mpath href="#ruta-app"/></animateMotion></circle>
-          <circle r="6" class="p-app"><animateMotion dur="2.2s" repeatCount="indefinite" begin="-1.8s"><mpath href="#ruta-app"/></animateMotion></circle>
-          <circle r="6" class="p-atm"><animateMotion dur="2.5s" repeatCount="indefinite" begin="-0.6s"><mpath href="#ruta-atm"/></animateMotion></circle>
-          <circle r="6" class="p-atm"><animateMotion dur="2.5s" repeatCount="indefinite" begin="-1.9s"><mpath href="#ruta-atm"/></animateMotion></circle>
-          <circle r="6" class="p-agencias"><animateMotion dur="3.1s" repeatCount="indefinite" begin="-0.9s"><mpath href="#ruta-agencias"/></animateMotion></circle>
-          <circle r="6" class="p-agencias"><animateMotion dur="3.1s" repeatCount="indefinite" begin="-2.4s"><mpath href="#ruta-agencias"/></animateMotion></circle>
-        </g>
-      </svg>
-    </div>
-    <p class="pie-diagrama">Cada punto es una transacción. Sea un pago o solo una consulta de saldo, todas entran por la misma puerta.</p>
+        <div class="mn-visual mn-visual-arq">
+          <svg class="mn-flujo" viewBox="0 0 640 262" role="img" aria-labelledby="t-arq">
+            <title id="t-arq">La app llama por HTTPS al API Gateway; los microservicios de Pagos, Consultas y Tokenización se comunican por eventos en Kafka; un adaptador usa la API de saldos que ya existe para llegar al mainframe; los cambios de saldo vuelven a Kafka por CDC</title>
+            <defs>
+              <path id="r-pago" d="M35,124 L314,124 L314,194 L447,194 L447,70 L547,70 L547,194"/>
+              <path id="r-cdc" d="M470,222 L424,222"/>
+            </defs>
 
-    <div class="dos">
-      <div class="analogia revelar">
-        <h3>🏪 La analogía</h3>
-        <p>Imagina una bodega con <b>una sola caja</b>. El que paga, el que pregunta un precio y el que solo quiere ver su vuelto hacen la misma cola.</p>
-        <p>Mientras la caja aguante, todo bien. Pero el día de pago la cola llega hasta la calle.</p>
-        <p class="rompe">Dónde no encaja: el mainframe no atiende de uno en uno, procesa cientos de operaciones por segundo. Pero también tiene un máximo.</p>
-      </div>
+            <rect class="mn-zona mn-zona-aws" x="86" y="1" width="352" height="260" rx="12"/>
+            <text class="mn-zona-t" x="100" y="22">AWS · lo nuevo</text>
+            <rect class="mn-zona mn-zona-banco" x="456" y="1" width="183" height="260" rx="12"/>
+            <text class="mn-zona-t mn-zona-t-banco" x="470" y="22">Banco · ya existe</text>
 
-      <div class="glosario">
-        <p class="termino revelar" style="--i:0"><b>Mainframe</b><span>Computadora central muy potente y confiable. Aquí vive el core: el sistema que guarda los saldos.</span></p>
-        <p class="termino revelar" style="--i:1"><b>COBOL</b><span>Lenguaje de programación de los años 60, muy usado en bancos. Hoy quedan pocos expertos.</span></p>
-        <p class="termino revelar" style="--i:2"><b>DB2</b><span>La base de datos de IBM donde están las cuentas y 15 TB de historia.</span></p>
-        <p class="termino revelar" style="--i:3"><b>LPAR</b><span>Partición lógica: un mismo mainframe dividido en varias máquinas independientes.</span></p>
-        <p class="termino revelar" style="--i:4"><b>RACF</b><span>El control de accesos del mainframe: quién puede entrar y qué puede hacer.</span></p>
-        <p class="termino revelar" style="--i:5"><b>HSM</b><span>Equipo especial que guarda las llaves de cifrado y no deja sacarlas.</span></p>
-        <p class="termino revelar" style="--i:6"><b>Batch</b><span>Proceso que junta muchas operaciones y las ejecuta de una sola vez. Aquí dura 8 horas cada noche.</span></p>
-        <p class="termino revelar" style="--i:7"><b>SOAP</b><span>Forma antigua de conectar la app con el servidor, con mensajes pesados en XML.</span></p>
-      </div>
-    </div>
+            <use href="#r-pago" class="mn-linea"/>
+            <use href="#r-cdc" class="mn-linea mn-linea-cdc"/>
 
-    <p class="frase revelar">En una frase: <b>hoy el mainframe lo hace todo, hasta tareas simples como mostrar un saldo.</b></p>
-  </div>
-</section>
-
-<!-- ============ 3 · EL TECHO ============ -->
-<section class="seccion oscura" id="techo" data-seccion>
-  <div class="contenedor">
-    <p class="ceja">3 · El techo</p>
-    <h2>500 transacciones por segundo, ni una más</h2>
-    <p class="lead">TPS significa <b>transacciones por segundo</b>. El mainframe no puede procesar más de 500. Elige un momento del mes y mira cuánto le pedimos.</p>
-
-    <div class="techo-grid">
-      <div class="revelar">
-        <div class="medidor" id="medidor" data-nivel="ok">
-          <svg viewBox="0 0 400 240" aria-hidden="true">
-            <path class="m-pista" d="M40,200 A160,160 0 0 1 360,200"/>
-            <path class="m-rojo" d="M338.56,120 A160,160 0 0 1 360,200"/>
-            <path class="m-valor" id="arco-valor" d="M40,200 A160,160 0 0 1 360,200" pathLength="600"/>
-            <text class="m-marca" x="15" y="200">0</text>
-            <text class="m-marca" x="39.8" y="107.5">100</text>
-            <text class="m-marca" x="107.5" y="39.8">200</text>
-            <text class="m-marca" x="200" y="15">300</text>
-            <text class="m-marca" x="292.5" y="39.8">400</text>
-            <text class="m-marca m-marca-roja" x="360.2" y="107.5">500</text>
-            <text class="m-marca" x="385" y="200">600</text>
-            <g id="aguja">
-              <line class="m-aguja" x1="200" y1="200" x2="200" y2="62"/>
+            <g class="mn-puntos">
+              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="0s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="1s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="2s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="3s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="4s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+              <circle r="4" class="mn-p-cdc"><animateMotion dur="1.4s" begin="0s" repeatCount="indefinite"><mpath href="#r-cdc"/></animateMotion></circle>
+              <circle r="4" class="mn-p-cdc"><animateMotion dur="1.4s" begin=".7s" repeatCount="indefinite"><mpath href="#r-cdc"/></animateMotion></circle>
             </g>
-            <circle class="m-eje" cx="200" cy="200" r="12"/>
+
+            <rect class="mn-nodo" x="0" y="96" width="70" height="56" rx="10"/>
+            <text class="mn-nt" x="35" y="121" text-anchor="middle">App</text>
+            <text class="mn-ns" x="35" y="139" text-anchor="middle">Ana paga</text>
+
+            <rect class="mn-nodo" x="100" y="96" width="78" height="56" rx="10"/>
+            <text class="mn-nt mn-nt-14" x="139" y="120" text-anchor="middle">API</text>
+            <text class="mn-nt mn-nt-14" x="139" y="138" text-anchor="middle">Gateway</text>
+
+            <rect class="mn-nodo" x="204" y="36" width="220" height="120" rx="10"/>
+            <text class="mn-nt" x="218" y="58">Microservicios</text>
+            <rect class="mn-srv mn-srv-pagos" x="218" y="68" width="192" height="22" rx="6"/>
+            <text class="mn-srv-t" x="314" y="83" text-anchor="middle">Pagos · SAGA</text>
+            <rect class="mn-srv mn-srv-consultas" x="218" y="96" width="192" height="22" rx="6"/>
+            <text class="mn-srv-t" x="314" y="111" text-anchor="middle">Consultas · CQRS</text>
+            <rect class="mn-srv mn-srv-pci" x="218" y="124" width="192" height="22" rx="6"/>
+            <text class="mn-srv-t" x="314" y="139" text-anchor="middle">Tokenización · PCI</text>
+
+            <rect class="mn-nodo mn-kafka" x="204" y="176" width="220" height="60" rx="10"/>
+            <text class="mn-nt" x="218" y="200">Kafka</text>
+            <text class="mn-ns" x="218" y="220" text-anchor="start">eventos · sala de espera</text>
+
+            <rect class="mn-nodo mn-banco" x="470" y="40" width="155" height="60" rx="10"/>
+            <text class="mn-nt" x="484" y="65">API de saldos</text>
+            <text class="mn-ns" x="484" y="84" text-anchor="start">privada · ya existe</text>
+
+            <rect class="mn-nodo mn-mf" x="470" y="150" width="155" height="86" rx="10"/>
+            <text class="mn-nt" x="484" y="176">Mainframe</text>
+            <text class="mn-ns" x="484" y="196" text-anchor="start">COBOL · DB2</text>
+            <text class="mn-ns" x="484" y="214" text-anchor="start">fuente de verdad</text>
+
+            <text class="mn-nota" x="85" y="170" text-anchor="middle">HTTPS</text>
+            <text class="mn-nota" x="322" y="170">eventos</text>
+            <text class="mn-nota mn-nota-cdc" x="447" y="246" text-anchor="middle">CDC</text>
           </svg>
-          <p class="medidor-valor"><span id="tps-num">0</span><small>TPS</small></p>
-          <p class="medidor-estado" id="tps-estado">—</p>
+          <p class="mn-desliza" aria-hidden="true">Desliza para ver el mapa completo →</p>
+          <p class="mn-leyenda"><span class="mn-l-pago">Un pago: app → Pagos (SAGA) → Kafka → adaptador → API de saldos, por Direct Connect y con cupo de 100 TPS</span><span class="mn-l-cdc">CDC: el saldo nuevo vuelve a Kafka y actualiza la copia de Consultas</span></p>
         </div>
-      </div>
 
-      <div class="escenarios revelar" style="--i:1">
-        <div class="botones" role="group" aria-label="Momentos del mes">
-          <button type="button" data-esc="promedio" aria-pressed="false">Día promedio<small>≈ 32 TPS</small></button>
-          <button type="button" data-esc="punta" aria-pressed="false">Hora punta<small>≈ 90 TPS</small></button>
-          <button type="button" data-esc="finmes" aria-pressed="false">Fin de mes<small>≈ 450 TPS</small></button>
-          <button type="button" data-esc="app" aria-pressed="false">Fin de mes + app nueva<small>≈ 550 TPS</small></button>
-        </div>
-        <div class="explicacion" id="tps-explica" aria-live="polite"></div>
-        <button type="button" class="reproducir" id="reproducir">▶ Recorrer los cuatro momentos</button>
-      </div>
+        <ol class="mn-reqs">
+          <li><a href="solucion.html#paso-1"><span class="mn-req-n">Requisito 1</span><b>Integración con el mainframe</b><span>Un adaptador usa la API privada de saldos que ya existe. El COBOL no se toca; el cupo es de 100 TPS.</span></a></li>
+          <li><a href="solucion.html#paso-5"><span class="mn-req-n">Requisito 2</span><b>Microservicios con SAGA y CQRS</b><span>Pagos orquesta la SAGA: si un paso falla, se deshace. Consultas lee una copia, no el mainframe.</span></a></li>
+          <li><a href="solucion.html#paso-9"><span class="mn-req-n">Requisito 3</span><b>Lista para PCI-DSS</b><span>Las tarjetas solo pasan por Tokenización, en una zona aislada. Solo esa zona se certifica.</span></a></li>
+          <li><a href="solucion.html#paso-4"><span class="mn-req-n">Requisito 4</span><b>Kafka para integrar</b><span>Une servicios y banco con eventos: ordena por cuenta, aguanta los picos y guarda todo para la SBS.</span></a></li>
+        </ol>
+
+        <a class="mn-enlace" href="solucion.html">Ver la solución paso a paso →</a>
+      </section>
     </div>
 
-    <p class="nota-clara">La hora punta, el fin de mes y la app nueva son <b>estimaciones nuestras</b> a partir de los datos del caso: 2.8 millones de transacciones al día, +400 % a fin de mes y un techo de 500 TPS.</p>
-    <p class="frase revelar">En una frase: <b>el mainframe ya trabaja cerca de su límite; no le podemos colgar una app nueva encima.</b></p>
+    <div class="mn-resultado">
+      <span class="mn-res-t">Resultado</span>
+      <span class="mn-chip">Pagos 24/7</span>
+      <span class="mn-chip">Menos de 2&nbsp;s por pago</span>
+      <span class="mn-chip">0 cobros duplicados</span>
+      <span class="mn-chip">El core no se toca</span>
+      <span class="mn-chip">12 meses, en 4 fases</span>
+    </div>
+
   </div>
-</section>
-
-<!-- ============ 4 · LO QUE DUELE ============ -->
-<section class="seccion" id="dolores" data-seccion>
-  <div class="contenedor">
-    <p class="ceja">4 · Lo que duele</p>
-    <h2>Ocho dolores, en dos frentes</h2>
-    <p class="lead">El negocio necesita moverse rápido. La tecnología actual no lo deja.</p>
-
-    <div class="frentes">
-      <div class="frente" style="--c: var(--acento)">
-        <h3>Lo que pide el negocio</h3>
-        <div class="dolores">
-          <div class="dolor revelar" style="--i:0"><span class="dolor-num" data-contar="40" data-sufijo=" %">40 %</span><p class="dolor-txt"><b>de los pagos digitales ya son de Yape, Plin y Tunki</b><span>Cada pago que se va a una fintech es un cliente que se acostumbra a otra app.</span></p></div>
-          <div class="dolor revelar" style="--i:1"><span class="dolor-num">Tiempo real</span><p class="dolor-txt"><b>La SBS exige reportes al instante y trazabilidad completa</b><span>La SBS es el regulador de los bancos. Hoy las cuentas se cuadran de noche, con el batch.</span></p></div>
-          <div class="dolor revelar" style="--i:2"><span class="dolor-num">24/7</span><p class="dolor-txt"><b>Los clientes quieren banca a toda hora, desde el celular</b><span>La app actual tiene pocas funciones y usa tecnología antigua.</span></p></div>
-          <div class="dolor revelar" style="--i:3"><span class="dolor-num" data-contar="35" data-sufijo=" %">35 %</span><p class="dolor-txt"><b>del presupuesto de TI se va en mantener el mainframe</b><span>Queda poco dinero para crear cosas nuevas.</span></p></div>
-        </div>
-      </div>
-
-      <div class="frente" style="--c: var(--c-web)">
-        <h3>Lo que frena a TI</h3>
-        <div class="dolores">
-          <div class="dolor revelar" style="--i:0"><span class="dolor-num" data-contar="40" data-sufijo=" años">40 años</span><p class="dolor-txt"><b>de código COBOL en el corazón del banco</b><span>Cada cambio es lento, y cada vez hay menos expertos.</span></p></div>
-          <div class="dolor revelar" style="--i:1"><span class="dolor-num" data-contar="6" data-sufijo=" meses">6 meses</span><p class="dolor-txt"><b>por cada integración con un tercero</b><span>No hay APIs (puertas estándar para que otro sistema se conecte): todo se programa a medida.</span></p></div>
-          <div class="dolor revelar" style="--i:2"><span class="dolor-num" data-contar="48" data-sufijo=" h">48 h</span><p class="dolor-txt"><b>para volver a funcionar después de un desastre (RTO)</b><span>Dos días sin banco. No cumple los estándares actuales.</span></p></div>
-          <div class="dolor revelar" style="--i:3"><span class="dolor-num" data-contar="500" data-sufijo=" TPS">500 TPS</span><p class="dolor-txt"><b>como máximo, y a fin de mes sube 400 %</b><span>Como viste arriba: ya trabaja cerca del límite.</span></p></div>
-        </div>
-      </div>
-    </div>
-
-    <p class="frase revelar">En una frase: <b>el banco necesita moverse como una fintech, pero su corazón tiene 40 años y no aguanta más carga.</b></p>
-  </div>
-</section>
-
-<!-- ============ 5 · EL RETO ============ -->
-<section class="seccion oscura" id="reto" data-seccion>
-  <div class="contenedor">
-    <p class="ceja">5 · El reto</p>
-    <p class="pregunta revelar">¿Cómo lanzamos <em>pagos digitales 24/7</em>, con <em>trazabilidad para la SBS</em>, sin poner en riesgo el mainframe?</p>
-
-    <div class="reglas">
-      <div class="regla revelar" style="--i:0"><p class="regla-num">REGLA 1</p><h3>No romper el core</h3><p>El mainframe guarda los saldos de 850&#8239;000 clientes. Se protege; no se reemplaza de golpe.</p></div>
-      <div class="regla revelar" style="--i:1"><p class="regla-num">REGLA 2</p><h3>No pasar los 500 TPS</h3><p>A fin de mes ya trabaja cerca del límite. Lo nuevo no puede sumarle carga.</p></div>
-      <div class="regla revelar" style="--i:2"><p class="regla-num">REGLA 3</p><h3>Cumplir con la SBS y PCI-DSS</h3><p>Trazabilidad completa desde el primer día. Después, certificar la parte que toque tarjetas.</p></div>
-    </div>
-
-    <div class="pide">
-      <div>
-        <h3 class="pide-tit">Lo que pide el proyecto</h3>
-        <p class="lead">Los cuatro requisitos del enunciado.</p>
-      </div>
-      <ol>
-        <li class="revelar" style="--i:0">Una <b>app de pagos digitales</b> integrada al mainframe, con supuestos claros de cómo se conecta (por ejemplo, una API privada de saldos que ya existe).</li>
-        <li class="revelar" style="--i:1">Una arquitectura de <b>microservicios</b> con los patrones <b>SAGA</b> y <b>CQRS</b>.</li>
-        <li class="revelar" style="--i:2">Pensar en la certificación <b>PCI-DSS</b> posterior de algunos componentes.</li>
-        <li class="revelar" style="--i:3">Investigar <b>Kafka</b> para la integración con el banco.</li>
-      </ol>
-    </div>
-
-    <a class="siguiente revelar" href="solucion.html">
-      <div>
-        <p class="ceja">Parte 2</p>
-        <b>La solución</b>
-        <p>La arquitectura, animada paso a paso.</p>
-      </div>
-      <span class="pronto">Ver la solución →</span>
-    </a>
-  </div>
-</section>
-
 </main>
 
-<footer>
-  <div class="contenedor">
-    <p>Caso de estudio del curso de Arquitectura de Software. Las cifras de hora punta, fin de mes y app nueva son estimaciones.</p>
-  </div>
-</footer>
-
-<script type="module" src="js/main.js"></script>
 </body>
 </html>
