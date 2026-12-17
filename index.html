@@ -51,134 +51,182 @@
 
       <!-- ============ 01 · EL PROBLEMA ============ -->
       <section class="mn-caja mn-problema" aria-labelledby="t-problema">
-        <p class="mn-pill">01 · El problema</p>
-        <h2 id="t-problema">Un mainframe de 40 años, al límite</h2>
+        <div class="mn-dos">
+          <div class="mn-col">
+            <p class="mn-pill">01 · El problema</p>
+            <h2 id="t-problema">Un mainframe de 40 años, al límite</h2>
+            <div class="mn-visual" role="img" aria-label="A fin de mes el mainframe llega a unos 450 TPS; con la app nueva pasaría a 550, por encima de su techo de 500.">
+              <div class="mn-lectura">
+                <span>TPS a fin de mes</span>
+                <b class="mn-num" aria-hidden="true"></b>
+              </div>
+              <div class="mn-pista">
+                <div class="mn-relleno"></div>
+                <div class="mn-techo"><span>techo 500</span></div>
+              </div>
+              <div class="mn-escala" aria-hidden="true">
+                <span>0</span><span>600</span>
+              </div>
+              <p class="mn-medidor-ley" aria-hidden="true"><span class="mn-ley-hoy">Hoy ≈ 450</span><span class="mn-ley-app">Con la app ≈ 550</span></p>
+            </div>
+          </div>
 
-        <div class="mn-visual" role="img" aria-label="A fin de mes el mainframe llega a unos 450 TPS; con la app nueva pasaría a 550, por encima de su techo de 500.">
-          <div class="mn-lectura">
-            <span>TPS a fin de mes</span>
-            <b class="mn-num" aria-hidden="true"></b>
+          <div class="mn-col">
+            <div class="mn-hoy">
+              <p class="mn-hoy-t">Hoy, todo entra por una sola puerta</p>
+              <div class="mn-hoy-fila">
+                <span class="mn-canal">Web</span><span class="mn-canal">App SOAP</span><span class="mn-canal">350 ATMs</span><span class="mn-canal">120 agencias</span>
+                <span class="mn-flecha" aria-hidden="true">→</span>
+                <span class="mn-canal mn-canal-mf">Mainframe z14 · COBOL · DB2</span>
+              </div>
+            </div>
+            <ul class="mn-datos">
+              <li><b>40&#8239;%</b><span>de los pagos digitales ya son de Yape, Plin y Tunki.</span></li>
+              <li><b>500 TPS</b><span>es el techo. A fin de mes ya llega a ~450; con la app pasaría de 550.</span></li>
+              <li><b>6 meses</b><span>tarda cada integración: no hay APIs, todo es COBOL.</span></li>
+              <li><b>48 h</b><span>para volver si se cae, y la SBS exige trazabilidad completa.</span></li>
+            </ul>
+            <a class="mn-enlace" href="problema.html">Ver el problema completo →</a>
           </div>
-          <div class="mn-pista">
-            <div class="mn-relleno"></div>
-            <div class="mn-techo"><span>techo 500</span></div>
-          </div>
-          <div class="mn-escala" aria-hidden="true">
-            <span>0</span><span>600</span>
-          </div>
-          <p class="mn-medidor-ley" aria-hidden="true"><span class="mn-ley-hoy">Hoy ≈ 450</span><span class="mn-ley-app">Con la app ≈ 550</span></p>
         </div>
-
-        <div class="mn-hoy">
-          <p class="mn-hoy-t">Hoy, todo entra por una sola puerta</p>
-          <div class="mn-hoy-fila">
-            <span class="mn-canal">Web</span><span class="mn-canal">App SOAP</span><span class="mn-canal">350 ATMs</span><span class="mn-canal">120 agencias</span>
-            <span class="mn-flecha" aria-hidden="true">→</span>
-            <span class="mn-canal mn-canal-mf">Mainframe z14 · COBOL · DB2</span>
-          </div>
-        </div>
-
-        <ul class="mn-datos">
-          <li><b>40&#8239;%</b><span>de los pagos digitales ya son de Yape, Plin y Tunki. El banco necesita su propia app.</span></li>
-          <li><b>500 TPS</b><span>es el máximo del mainframe. A fin de mes ya llega a ~450; con la app pasaría de 550.</span></li>
-          <li><b>6 meses</b><span>tarda cada integración: no hay APIs, todo es COBOL.</span></li>
-          <li><b>48 h</b><span>para volver si se cae, y la SBS exige trazabilidad completa.</span></li>
-        </ul>
-
-        <a class="mn-enlace" href="problema.html">Ver el problema completo →</a>
       </section>
 
       <!-- ============ 02 · LA SOLUCIÓN ============ -->
       <section class="mn-caja mn-solucion" aria-labelledby="t-solucion">
         <p class="mn-pill">02 · La solución</p>
-        <h2 id="t-solucion">Una plataforma nueva en AWS que protege al mainframe</h2>
+        <h2 id="t-solucion">Una arquitectura híbrida: lo nuevo en AWS, el core donde está</h2>
+        <p class="mn-objetivo"><b>Objetivo general</b> Una plataforma de pagos digitales con microservicios en AWS, integrada con el core bancario, que haga al banco más competitivo, escalable, seguro y disponible.</p>
 
-        <div class="mn-visual mn-visual-arq">
-          <svg class="mn-flujo" viewBox="0 0 640 262" role="img" aria-labelledby="t-arq">
+        <div class="mn-dos mn-dos-sol">
+          <div class="mn-col">
+            <div class="mn-visual mn-visual-arq">
+          <svg class="mn-flujo" id="mn-mapa" viewBox="0 0 640 262" role="img" aria-labelledby="t-arq">
             <title id="t-arq">La app llama por HTTPS al API Gateway; los microservicios de Pagos, Consultas y Tokenización se comunican por eventos en Kafka; un adaptador usa la API de saldos que ya existe para llegar al mainframe; los cambios de saldo vuelven a Kafka por CDC</title>
             <defs>
               <path id="r-pago" d="M35,124 L314,124 L314,194 L447,194 L447,70 L547,70 L547,194"/>
               <path id="r-cdc" d="M470,222 L424,222"/>
             </defs>
 
-            <rect class="mn-zona mn-zona-aws" x="86" y="1" width="352" height="260" rx="12"/>
-            <text class="mn-zona-t" x="100" y="22">AWS · lo nuevo</text>
-            <rect class="mn-zona mn-zona-banco" x="456" y="1" width="183" height="260" rx="12"/>
-            <text class="mn-zona-t mn-zona-t-banco" x="470" y="22">Banco · ya existe</text>
+            <g data-n="aws"><rect class="mn-zona mn-zona-aws" x="86" y="1" width="352" height="260" rx="12"/><text class="mn-zona-t" x="100" y="22">AWS · lo nuevo · 3 zonas</text></g>
+            <g data-n="banco"><rect class="mn-zona mn-zona-banco" x="456" y="1" width="183" height="260" rx="12"/><text class="mn-zona-t mn-zona-t-banco" x="470" y="22">Banco · ya existe</text></g>
 
-            <use href="#r-pago" class="mn-linea"/>
-            <use href="#r-cdc" class="mn-linea mn-linea-cdc"/>
-
-            <g class="mn-puntos">
-              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="0s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
-              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="1s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
-              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="2s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
-              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="3s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
-              <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="4s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
-              <circle r="4" class="mn-p-cdc"><animateMotion dur="1.4s" begin="0s" repeatCount="indefinite"><mpath href="#r-cdc"/></animateMotion></circle>
-              <circle r="4" class="mn-p-cdc"><animateMotion dur="1.4s" begin=".7s" repeatCount="indefinite"><mpath href="#r-cdc"/></animateMotion></circle>
+            <g class="mn-cables">
+              <use href="#r-pago" class="mn-linea"/>
+              <use href="#r-cdc" class="mn-linea mn-linea-cdc"/>
+              <g class="mn-puntos">
+                <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="0s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+                <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="1s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+                <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="2s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+                <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="3s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+                <circle r="4.5" class="mn-p-entra"><animateMotion dur="5s" begin="4s" repeatCount="indefinite"><mpath href="#r-pago"/></animateMotion></circle>
+                <circle r="4" class="mn-p-cdc"><animateMotion dur="1.4s" begin="0s" repeatCount="indefinite"><mpath href="#r-cdc"/></animateMotion></circle>
+                <circle r="4" class="mn-p-cdc"><animateMotion dur="1.4s" begin=".7s" repeatCount="indefinite"><mpath href="#r-cdc"/></animateMotion></circle>
+              </g>
+              <text class="mn-nota" x="85" y="170" text-anchor="middle">HTTPS</text>
+              <text class="mn-nota" x="322" y="170">eventos</text>
+              <text class="mn-nota mn-nota-cdc" x="447" y="246" text-anchor="middle">CDC</text>
             </g>
 
-            <rect class="mn-nodo" x="0" y="96" width="70" height="56" rx="10"/>
-            <text class="mn-nt" x="35" y="121" text-anchor="middle">App</text>
-            <text class="mn-ns" x="35" y="139" text-anchor="middle">Ana paga</text>
+            <g data-n="app"><rect class="mn-nodo" x="0" y="96" width="70" height="56" rx="10"/>
+              <text class="mn-nt" x="35" y="121" text-anchor="middle">App</text>
+              <text class="mn-ns" x="35" y="139" text-anchor="middle">Ana paga</text></g>
 
-            <rect class="mn-nodo" x="100" y="96" width="78" height="56" rx="10"/>
-            <text class="mn-nt mn-nt-14" x="139" y="120" text-anchor="middle">API</text>
-            <text class="mn-nt mn-nt-14" x="139" y="138" text-anchor="middle">Gateway</text>
+            <g data-n="gw"><rect class="mn-nodo" x="100" y="96" width="78" height="56" rx="10"/>
+              <text class="mn-nt mn-nt-14" x="139" y="120" text-anchor="middle">API</text>
+              <text class="mn-nt mn-nt-14" x="139" y="138" text-anchor="middle">Gateway</text></g>
 
-            <rect class="mn-nodo" x="204" y="36" width="220" height="120" rx="10"/>
-            <text class="mn-nt" x="218" y="58">Microservicios</text>
-            <rect class="mn-srv mn-srv-pagos" x="218" y="68" width="192" height="22" rx="6"/>
-            <text class="mn-srv-t" x="314" y="83" text-anchor="middle">Pagos · SAGA</text>
-            <rect class="mn-srv mn-srv-consultas" x="218" y="96" width="192" height="22" rx="6"/>
-            <text class="mn-srv-t" x="314" y="111" text-anchor="middle">Consultas · CQRS</text>
-            <rect class="mn-srv mn-srv-pci" x="218" y="124" width="192" height="22" rx="6"/>
-            <text class="mn-srv-t" x="314" y="139" text-anchor="middle">Tokenización · PCI</text>
+            <g data-n="micro"><rect class="mn-nodo" x="204" y="36" width="220" height="120" rx="10"/>
+              <text class="mn-nt" x="218" y="58">Microservicios</text></g>
+            <g data-n="pagos"><rect class="mn-srv mn-srv-pagos" x="218" y="68" width="192" height="22" rx="6"/>
+              <text class="mn-srv-t" x="314" y="83" text-anchor="middle">Pagos · SAGA</text></g>
+            <g data-n="consultas"><rect class="mn-srv mn-srv-consultas" x="218" y="96" width="192" height="22" rx="6"/>
+              <text class="mn-srv-t" x="314" y="111" text-anchor="middle">Consultas · CQRS</text></g>
+            <g data-n="pci"><rect class="mn-srv mn-srv-pci" x="218" y="124" width="192" height="22" rx="6"/>
+              <text class="mn-srv-t" x="314" y="139" text-anchor="middle">Tokenización · PCI</text></g>
 
-            <rect class="mn-nodo mn-kafka" x="204" y="176" width="220" height="60" rx="10"/>
-            <text class="mn-nt" x="218" y="200">Kafka</text>
-            <text class="mn-ns" x="218" y="220" text-anchor="start">eventos · sala de espera</text>
+            <g data-n="kafka"><rect class="mn-nodo mn-kafka" x="204" y="176" width="220" height="60" rx="10"/>
+              <text class="mn-nt" x="218" y="200">Kafka</text>
+              <text class="mn-ns" x="218" y="220">eventos · sala de espera</text></g>
 
-            <rect class="mn-nodo mn-banco" x="470" y="40" width="155" height="60" rx="10"/>
-            <text class="mn-nt" x="484" y="65">API de saldos</text>
-            <text class="mn-ns" x="484" y="84" text-anchor="start">privada · ya existe</text>
+            <g data-n="saldos"><rect class="mn-nodo mn-banco" x="470" y="40" width="155" height="60" rx="10"/>
+              <text class="mn-nt" x="484" y="65">API de saldos</text>
+              <text class="mn-ns" x="484" y="84">privada · ya existe</text></g>
 
-            <rect class="mn-nodo mn-mf" x="470" y="150" width="155" height="86" rx="10"/>
-            <text class="mn-nt" x="484" y="176">Mainframe</text>
-            <text class="mn-ns" x="484" y="196" text-anchor="start">COBOL · DB2</text>
-            <text class="mn-ns" x="484" y="214" text-anchor="start">fuente de verdad</text>
-
-            <text class="mn-nota" x="85" y="170" text-anchor="middle">HTTPS</text>
-            <text class="mn-nota" x="322" y="170">eventos</text>
-            <text class="mn-nota mn-nota-cdc" x="447" y="246" text-anchor="middle">CDC</text>
+            <g data-n="mf"><rect class="mn-nodo mn-mf" x="470" y="150" width="155" height="86" rx="10"/>
+              <text class="mn-nt" x="484" y="176">Mainframe</text>
+              <text class="mn-ns" x="484" y="196">COBOL · DB2</text>
+              <text class="mn-ns" x="484" y="214">fuente de verdad</text></g>
           </svg>
-          <p class="mn-desliza" aria-hidden="true">Desliza para ver el mapa completo →</p>
-          <p class="mn-leyenda"><span class="mn-l-pago">Un pago: app → Pagos (SAGA) → Kafka → adaptador → API de saldos, por Direct Connect y con cupo de 100 TPS</span><span class="mn-l-cdc">CDC: el saldo nuevo vuelve a Kafka y actualiza la copia de Consultas</span></p>
+              <p class="mn-desliza" aria-hidden="true">Desliza para ver el mapa completo →</p>
+              <p class="mn-leyenda"><span class="mn-l-pago">Un pago: app → Pagos (SAGA) → Kafka → adaptador → API de saldos, por Direct Connect y con cupo de 100 TPS</span><span class="mn-l-cdc">CDC: el saldo nuevo vuelve a Kafka y actualiza la copia de Consultas</span></p>
+            </div>
+          </div>
+
+          <div class="mn-col">
+            <div class="mn-pasos-cab"><p class="mn-pasos-t">7 objetivos, paso a paso</p><button class="mn-recorrer" id="mn-recorrer" type="button">▶ Recorrer los 7 objetivos</button></div>
+            <p class="mn-pista-hover">Pasa el cursor por un objetivo y mira qué parte del mapa lo cumple.</p>
+          <ol class="mn-pasos">
+            <li><a href="solucion.html#paso-8" data-resalta="aws kafka consultas"><span class="mn-paso-n">1</span><span class="mn-paso-txt"><b>Pagos 24/7</b><span>La app corre en AWS, en 3 zonas. Si el core está en su batch nocturno, el pago queda «en proceso» y se confirma después.</span><span class="mn-tags">EKS · Kafka</span></span></a></li>
+            <li><a href="solucion.html#paso-5" data-resalta="pagos kafka"><span class="mn-paso-n">2</span><span class="mn-paso-txt"><b>Integridad y trazabilidad</b><span>SAGA: si un paso falla, se deshacen los anteriores. Una clave única evita cobrar dos veces y todo queda registrado para la SBS.</span><span class="mn-tags">SAGA · idempotencia</span></span></a></li>
+            <li><a href="solucion.html#paso-2" data-resalta="gw kafka"><span class="mn-paso-n">3</span><span class="mn-paso-txt"><b>Integrar terceros más rápido</b><span>Antes, 6 meses tocando COBOL. Ahora un tercero se conecta por API Gateway o leyendo eventos de Kafka, sin tocar el core.</span><span class="mn-tags">API Gateway · Kafka</span></span></a></li>
+            <li><a href="solucion.html#paso-7" data-resalta="consultas kafka saldos"><span class="mn-paso-n">4</span><span class="mn-paso-txt"><b>Escalar sin sobrecargar el mainframe</b><span>Los saldos se leen de una copia (CQRS) y Kafka hace de sala de espera: al mainframe le llegan máximo 100 TPS.</span><span class="mn-tags">CQRS · cupo 100 TPS</span></span></a></li>
+            <li><a href="solucion.html#paso-8" data-resalta="aws kafka"><span class="mn-paso-n">5</span><span class="mn-paso-txt"><b>Recuperarse de fallos</b><span>Si cae una zona, siguen las otras dos. Si falla el core, los pagos esperan en Kafka y no se pierde ninguno.</span><span class="mn-tags">3 zonas · circuit breaker · el RTO del core no cambia</span></span></a></li>
+            <li><a href="solucion.html#paso-9" data-resalta="pci"><span class="mn-paso-n">6</span><span class="mn-paso-txt"><b>Listo para PCI DSS</b><span>La tarjeta solo entra a Tokenización, en una zona aislada; afuera circula un token. Solo esa zona se certifica.</span><span class="mn-tags">Tokenización · zona PCI</span></span></a></li>
+            <li><a href="solucion.html#paso-3" data-resalta="micro pagos consultas pci"><span class="mn-paso-n">7</span><span class="mn-paso-txt"><b>Microservicios</b><span>La app nace en microservicios, cada uno con su tarea y sus datos. El core se migra después, por partes.</span><span class="mn-tags">EKS · strangler fig</span></span></a></li>
+          </ol>
+          </div>
         </div>
 
-        <ol class="mn-reqs">
-          <li><a href="solucion.html#paso-1"><span class="mn-req-n">Requisito 1</span><b>Integración con el mainframe</b><span>Un adaptador usa la API privada de saldos que ya existe. El COBOL no se toca; el cupo es de 100 TPS.</span></a></li>
-          <li><a href="solucion.html#paso-5"><span class="mn-req-n">Requisito 2</span><b>Microservicios con SAGA y CQRS</b><span>Pagos orquesta la SAGA: si un paso falla, se deshace. Consultas lee una copia, no el mainframe.</span></a></li>
-          <li><a href="solucion.html#paso-9"><span class="mn-req-n">Requisito 3</span><b>Lista para PCI-DSS</b><span>Las tarjetas solo pasan por Tokenización, en una zona aislada. Solo esa zona se certifica.</span></a></li>
-          <li><a href="solucion.html#paso-4"><span class="mn-req-n">Requisito 4</span><b>Kafka para integrar</b><span>Une servicios y banco con eventos: ordena por cuenta, aguanta los picos y guarda todo para la SBS.</span></a></li>
-        </ol>
-
-        <a class="mn-enlace" href="solucion.html">Ver la solución paso a paso →</a>
+        <div class="mn-cumple">
+          <span class="mn-cumple-t">Cumple el enunciado</span>
+          <span class="mn-chip">Usa la API de saldos que ya existe</span>
+          <span class="mn-chip">Microservicios con SAGA y CQRS</span>
+          <span class="mn-chip">Lista para PCI-DSS</span>
+          <span class="mn-chip">Kafka para integrar</span>
+          <a class="mn-enlace" href="solucion.html">Ver el detalle técnico →</a>
+        </div>
       </section>
-    </div>
-
-    <div class="mn-resultado">
-      <span class="mn-res-t">Resultado</span>
-      <span class="mn-chip">Pagos 24/7</span>
-      <span class="mn-chip">Menos de 2&nbsp;s por pago</span>
-      <span class="mn-chip">0 cobros duplicados</span>
-      <span class="mn-chip">El core no se toca</span>
-      <span class="mn-chip">12 meses, en 4 fases</span>
     </div>
 
   </div>
 </main>
+
+<script>
+  // Resalta en el mapa los componentes que cumplen cada objetivo
+  const mapa = document.getElementById('mn-mapa');
+  const pasos = [...document.querySelectorAll('.mn-pasos [data-resalta]')];
+  const boton = document.getElementById('mn-recorrer');
+  let temporizador = 0;
+
+  function resaltar(paso) {
+    const ids = paso ? paso.dataset.resalta.split(' ') : [];
+    mapa.classList.toggle('resaltando', !!paso);
+    mapa.querySelectorAll('[data-n]').forEach((g) => g.classList.toggle('on', ids.includes(g.dataset.n)));
+    pasos.forEach((p) => p.classList.toggle('activo', p === paso));
+  }
+  function detener() {
+    clearTimeout(temporizador);
+    temporizador = 0;
+    boton.textContent = '▶ Recorrer los 7 objetivos';
+  }
+  pasos.forEach((p) => {
+    p.addEventListener('mouseenter', () => { detener(); resaltar(p); });
+    p.addEventListener('focus', () => { detener(); resaltar(p); });
+    p.addEventListener('mouseleave', () => { if (!temporizador) resaltar(null); });
+    p.addEventListener('blur', () => { if (!temporizador) resaltar(null); });
+  });
+  boton.addEventListener('click', () => {
+    if (temporizador) { detener(); resaltar(null); return; }
+    let i = 0;
+    boton.textContent = '■ Detener';
+    const siguiente = () => {
+      resaltar(pasos[i]);
+      i++;
+      temporizador = i < pasos.length ? setTimeout(siguiente, 3200) : setTimeout(() => { detener(); resaltar(null); }, 3200);
+    };
+    siguiente();
+  });
+</script>
 
 </body>
 </html>
