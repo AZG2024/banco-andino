@@ -164,15 +164,99 @@
 
           <div class="mn-col">
             <div class="mn-pasos-cab"><p class="mn-pasos-t">7 objetivos, paso a paso</p><button class="mn-recorrer" id="mn-recorrer" type="button">▶ Recorrer los 7 objetivos</button></div>
-            <p class="mn-pista-hover">Pasa el cursor por un objetivo y mira qué parte del mapa lo cumple.</p>
+            <p class="mn-pista-hover">Toca un objetivo: se abre qué hacemos y el mapa marca dónde ocurre.</p>
           <ol class="mn-pasos">
-            <li><a href="solucion.html#paso-8" data-resalta="aws kafka consultas"><span class="mn-paso-n">1</span><span class="mn-paso-txt"><b>Pagos 24/7</b><span>La app corre en AWS, en 3 zonas. Si el core está en su batch nocturno, el pago queda «en proceso» y se confirma después.</span><span class="mn-tags">EKS · Kafka</span></span></a></li>
-            <li><a href="solucion.html#paso-5" data-resalta="pagos kafka"><span class="mn-paso-n">2</span><span class="mn-paso-txt"><b>Integridad y trazabilidad</b><span>SAGA: si un paso falla, se deshacen los anteriores. Una clave única evita cobrar dos veces y todo queda registrado para la SBS.</span><span class="mn-tags">SAGA · idempotencia</span></span></a></li>
-            <li><a href="solucion.html#paso-2" data-resalta="gw kafka"><span class="mn-paso-n">3</span><span class="mn-paso-txt"><b>Integrar terceros más rápido</b><span>Antes, 6 meses tocando COBOL. Ahora un tercero se conecta por API Gateway o leyendo eventos de Kafka, sin tocar el core.</span><span class="mn-tags">API Gateway · Kafka</span></span></a></li>
-            <li><a href="solucion.html#paso-7" data-resalta="consultas kafka saldos"><span class="mn-paso-n">4</span><span class="mn-paso-txt"><b>Escalar sin sobrecargar el mainframe</b><span>Los saldos se leen de una copia (CQRS) y Kafka hace de sala de espera: al mainframe le llegan máximo 100 TPS.</span><span class="mn-tags">CQRS · cupo 100 TPS</span></span></a></li>
-            <li><a href="solucion.html#paso-8" data-resalta="aws kafka"><span class="mn-paso-n">5</span><span class="mn-paso-txt"><b>Recuperarse de fallos</b><span>Si cae una zona, siguen las otras dos. Si falla el core, los pagos esperan en Kafka y no se pierde ninguno.</span><span class="mn-tags">3 zonas · circuit breaker · el RTO del core no cambia</span></span></a></li>
-            <li><a href="solucion.html#paso-9" data-resalta="pci"><span class="mn-paso-n">6</span><span class="mn-paso-txt"><b>Listo para PCI DSS</b><span>La tarjeta solo entra a Tokenización, en una zona aislada; afuera circula un token. Solo esa zona se certifica.</span><span class="mn-tags">Tokenización · zona PCI</span></span></a></li>
-            <li><a href="solucion.html#paso-3" data-resalta="micro pagos consultas pci"><span class="mn-paso-n">7</span><span class="mn-paso-txt"><b>Microservicios</b><span>La app nace en microservicios, cada uno con su tarea y sus datos. El core se migra después, por partes.</span><span class="mn-tags">EKS · strangler fig</span></span></a></li>
+            <li>
+              <details class="mn-paso" name="objetivos" data-resalta="aws kafka consultas">
+                <summary><span class="mn-paso-n">1</span><span class="mn-paso-txt"><b>Pagos 24/7</b><span class="mn-tags">EKS · 3 zonas · Kafka</span></span><span class="mn-chevron" aria-hidden="true"></span></summary>
+                <div class="mn-paso-cuerpo">
+                  <ul>
+                  <li>Ponemos la app y sus servicios en AWS, repartidos en 3 zonas: siempre hay una funcionando.</li>
+                  <li>Si el mainframe está en su batch nocturno, el pago queda «en proceso» en Kafka y se confirma cuando el core responde.</li>
+                  <li>El saldo se sigue viendo, porque se lee de una copia y no del mainframe.</li>
+                  </ul>
+                  <a class="mn-paso-link" href="solucion.html#paso-8">Ver en el detalle técnico →</a>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="mn-paso" name="objetivos" data-resalta="pagos kafka">
+                <summary><span class="mn-paso-n">2</span><span class="mn-paso-txt"><b>Integridad y trazabilidad</b><span class="mn-tags">SAGA · idempotencia · S3</span></span><span class="mn-chevron" aria-hidden="true"></span></summary>
+                <div class="mn-paso-cuerpo">
+                  <ul>
+                  <li>Cada pago es una SAGA de 4 pasos: reservar el límite → debitar a Ana → abonar a Luis → avisar.</li>
+                  <li>Si un paso falla, se deshacen los anteriores en orden inverso: Ana recupera sus S/&nbsp;50.</li>
+                  <li>Cada pago lleva un número único: si llega dos veces no se cobra dos veces, y su historia queda en S3 para la SBS.</li>
+                  </ul>
+                  <a class="mn-paso-link" href="solucion.html#paso-5">Ver en el detalle técnico →</a>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="mn-paso" name="objetivos" data-resalta="gw kafka">
+                <summary><span class="mn-paso-n">3</span><span class="mn-paso-txt"><b>Integrar terceros más rápido</b><span class="mn-tags">API Gateway · Kafka</span></span><span class="mn-chevron" aria-hidden="true"></span></summary>
+                <div class="mn-paso-cuerpo">
+                  <ul>
+                  <li>Hoy cada integración es tocar COBOL: 6 meses.</li>
+                  <li>Con la propuesta, un tercero entra por API Gateway (con token y límites) o escucha un tema de Kafka.</li>
+                  <li>Integrar deja de ser cambiar el core: es sumar un servicio o un lector nuevo.</li>
+                  </ul>
+                  <a class="mn-paso-link" href="solucion.html#paso-4">Ver en el detalle técnico →</a>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="mn-paso" name="objetivos" data-resalta="consultas kafka saldos">
+                <summary><span class="mn-paso-n">4</span><span class="mn-paso-txt"><b>Escalar sin sobrecargar el mainframe</b><span class="mn-tags">CQRS · Kafka · cupo 100 TPS</span></span><span class="mn-chevron" aria-hidden="true"></span></summary>
+                <div class="mn-paso-cuerpo">
+                  <ul>
+                  <li>CQRS: las consultas de saldo van a una copia; el mainframe deja de atenderlas.</li>
+                  <li>Eso libera espacio: la app recibe un cupo fijo de 100 TPS en el mainframe.</li>
+                  <li>En la ráfaga de fin de mes, Kafka guarda los pagos y el adaptador los entrega a ese ritmo.</li>
+                  </ul>
+                  <a class="mn-paso-link" href="solucion.html#paso-7">Ver en el detalle técnico →</a>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="mn-paso" name="objetivos" data-resalta="aws kafka">
+                <summary><span class="mn-paso-n">5</span><span class="mn-paso-txt"><b>Recuperarse de fallos</b><span class="mn-tags">3 zonas · circuit breaker · DLQ</span></span><span class="mn-chevron" aria-hidden="true"></span></summary>
+                <div class="mn-paso-cuerpo">
+                  <ul>
+                  <li>Todo corre en 3 zonas, y Kafka, Aurora y DynamoDB se replican solos.</li>
+                  <li>Si el core se cae, el circuit breaker deja de llamarlo: los pagos esperan en Kafka y no se pierde ninguno.</li>
+                  <li>Lo que no cambia: el RTO de 48 h del propio mainframe es otro proyecto.</li>
+                  </ul>
+                  <a class="mn-paso-link" href="solucion.html#paso-8">Ver en el detalle técnico →</a>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="mn-paso" name="objetivos" data-resalta="pci">
+                <summary><span class="mn-paso-n">6</span><span class="mn-paso-txt"><b>Listo para PCI DSS</b><span class="mn-tags">Tokenización · zona PCI</span></span><span class="mn-chevron" aria-hidden="true"></span></summary>
+                <div class="mn-paso-cuerpo">
+                  <ul>
+                  <li>El número de tarjeta solo entra al servicio de Tokenización, en una zona aislada con su propia cuenta de AWS.</li>
+                  <li>Afuera solo viaja un token, que no sirve fuera del sistema.</li>
+                  <li>Por eso la auditoría PCI DSS cubre solo esa zona pequeña, no toda la plataforma.</li>
+                  </ul>
+                  <a class="mn-paso-link" href="solucion.html#paso-9">Ver en el detalle técnico →</a>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="mn-paso" name="objetivos" data-resalta="micro pagos consultas pci">
+                <summary><span class="mn-paso-n">7</span><span class="mn-paso-txt"><b>Microservicios</b><span class="mn-tags">EKS · un servicio, una tarea</span></span><span class="mn-chevron" aria-hidden="true"></span></summary>
+                <div class="mn-paso-cuerpo">
+                  <ul>
+                  <li>Partimos la app en servicios con una sola tarea: Pagos, Consultas, Antifraude, Notificaciones, Conciliación y Tokenización.</li>
+                  <li>Cada uno tiene sus propios datos, crece por separado y se comunica con los demás por eventos en Kafka.</li>
+                  <li>El core no se migra ahora: después se reemplaza por partes (strangler fig).</li>
+                  </ul>
+                  <a class="mn-paso-link" href="solucion.html#paso-3">Ver en el detalle técnico →</a>
+                </div>
+              </details>
+            </li>
           </ol>
           </div>
         </div>
@@ -192,11 +276,12 @@
 </main>
 
 <script>
-  // Resalta en el mapa los componentes que cumplen cada objetivo
+  // Abrir un objetivo lo explica y resalta en el mapa los componentes que lo cumplen
   const mapa = document.getElementById('mn-mapa');
-  const pasos = [...document.querySelectorAll('.mn-pasos [data-resalta]')];
+  const pasos = [...document.querySelectorAll('.mn-paso')];
   const boton = document.getElementById('mn-recorrer');
   let temporizador = 0;
+  const abierto = () => pasos.find((p) => p.open) || null;
 
   function resaltar(paso) {
     const ids = paso ? paso.dataset.resalta.split(' ') : [];
@@ -210,19 +295,28 @@
     boton.textContent = '▶ Recorrer los 7 objetivos';
   }
   pasos.forEach((p) => {
-    p.addEventListener('mouseenter', () => { detener(); resaltar(p); });
-    p.addEventListener('focus', () => { detener(); resaltar(p); });
-    p.addEventListener('mouseleave', () => { if (!temporizador) resaltar(null); });
-    p.addEventListener('blur', () => { if (!temporizador) resaltar(null); });
+    p.addEventListener('toggle', () => {
+      if (p.open) pasos.forEach((o) => { if (o !== p) o.open = false; });
+      resaltar(abierto());
+    });
+    const titulo = p.querySelector('summary');
+    titulo.addEventListener('click', () => { if (temporizador) detener(); });
+    titulo.addEventListener('mouseenter', () => { if (!temporizador) resaltar(p); });
+    titulo.addEventListener('mouseleave', () => { if (!temporizador) resaltar(abierto()); });
   });
   boton.addEventListener('click', () => {
-    if (temporizador) { detener(); resaltar(null); return; }
+    if (temporizador) { detener(); return; }
     let i = 0;
     boton.textContent = '■ Detener';
     const siguiente = () => {
-      resaltar(pasos[i]);
-      i++;
-      temporizador = i < pasos.length ? setTimeout(siguiente, 3200) : setTimeout(() => { detener(); resaltar(null); }, 3200);
+      if (i < pasos.length) {
+        pasos[i].open = true;
+        i++;
+        temporizador = setTimeout(siguiente, 5000);
+      } else {
+        pasos.forEach((p) => { p.open = false; });
+        detener();
+      }
     };
     siguiente();
   });
