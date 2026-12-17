@@ -34,10 +34,7 @@
     <h1>BancoAndino</h1>
     <p class="hero-sub">Parte 1 · <strong>El problema</strong>. Un banco con 40 años de historia, un solo cerebro que lo procesa todo y clientes que ya pagan con el celular.</p>
     <p class="hero-datos">Lima, Perú · 120 agencias · 350 ATMs · 850&#8239;000 clientes</p>
-    <div class="hero-acciones">
-      <a class="boton" href="#banco">Empezar <span aria-hidden="true">↓</span></a>
-      <a class="boton boton-borde" href="solucion.html">Ir a la Parte 2: la solución <span aria-hidden="true">→</span></a>
-    </div>
+    <a class="boton" href="#banco">Empezar <span aria-hidden="true">↓</span></a>
   </div>
 
   <div class="hero-3d" id="hero-3d">
@@ -55,6 +52,22 @@
     <p class="hero-pista">Cada chispa es una transacción. Todas van al mismo lugar.</p>
   </div>
 </header>
+
+<!-- ============ PROBLEMA | SOLUCIÓN ============ -->
+<nav class="partes" aria-label="Partes del proyecto">
+  <div class="contenedor partes-fila">
+    <a class="parte parte-actual" href="#inicio" aria-current="page">
+      <span class="parte-num">1</span>
+      <span class="parte-txt"><b>El problema</b><span>Cómo funciona hoy y por qué ya no alcanza</span></span>
+      <span class="parte-marca">Estás aquí</span>
+    </a>
+    <a class="parte" href="solucion.html">
+      <span class="parte-num">2</span>
+      <span class="parte-txt"><b>La solución</b><span>La arquitectura en 9 pasos, animada</span></span>
+      <span class="parte-marca" aria-hidden="true">→</span>
+    </a>
+  </div>
+</nav>
 
 <main>
 
@@ -312,7 +325,6 @@
 <footer>
   <div class="contenedor">
     <p>Caso de estudio del curso de Arquitectura de Software. Las cifras de hora punta, fin de mes y app nueva son estimaciones.</p>
-    <p>Hecho con HTML, CSS, JavaScript y Three.js.</p>
   </div>
 </footer>
 

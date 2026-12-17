@@ -87,8 +87,9 @@ h2 { font-size: clamp(34px, 4.6vw, 58px); margin-top: 14px; max-width: 20ch; let
 .puntos a:hover span, .puntos a:focus-visible span { opacity: 1; transform: none; }
 
 /* ============ PORTADA ============ */
+:root { --alto-partes: 124px; }
 .hero {
-  min-height: 100vh; min-height: 100svh;
+  min-height: calc(100vh - var(--alto-partes)); min-height: calc(100svh - var(--alto-partes));
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center;
   background: radial-gradient(1100px 700px at 72% 45%, #1F3050 0%, var(--osc2) 68%);
   color: var(--claro);
@@ -106,7 +107,7 @@ h2 { font-size: clamp(34px, 4.6vw, 58px); margin-top: 14px; max-width: 20ch; let
 }
 .boton:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(224, 159, 62, .35); }
 
-.hero-3d { position: relative; height: 100vh; height: 100svh; min-height: 560px; }
+.hero-3d { position: relative; height: calc(100vh - var(--alto-partes)); height: calc(100svh - var(--alto-partes)); min-height: 560px; }
 #escena3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .etiquetas3d { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; }
 .hero-3d.listo .etiquetas3d { opacity: 1; }
@@ -304,10 +305,34 @@ h2 { font-size: clamp(34px, 4.6vw, 58px); margin-top: 14px; max-width: 20ch; let
 a.siguiente { text-decoration: none; color: inherit; transition: transform .2s, box-shadow .2s; }
 a.siguiente:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(224, 159, 62, .25); }
 .pronto { font-weight: 700; font-size: 18px; color: var(--osc); background: var(--acento); padding: 14px 28px; border-radius: 999px; }
-.hero-acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
-.hero-acciones .boton { margin-top: 0; }
-.boton-borde { background: transparent; color: var(--claro); border: 2px solid var(--acento); }
-.boton-borde:hover { background: var(--acento); color: var(--osc); }
+
+/* ============ Selector Problema | Solución (debajo del hero) ============ */
+.partes { background: var(--osc2); border-top: 1px solid rgba(201, 211, 227, .12); padding: 18px 0; }
+.partes-fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.parte {
+  display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 12px 22px 12px 14px;
+  border-radius: 18px; text-decoration: none; color: var(--claro);
+  border: 2px solid rgba(224, 159, 62, .55); background: rgba(224, 159, 62, .05);
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.parte:hover { border-color: var(--acento); background: rgba(224, 159, 62, .14); transform: translateY(-2px); }
+.parte-num {
+  flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  font-family: var(--fuente-titulo); font-size: 24px; font-weight: 700;
+  background: rgba(224, 159, 62, .16); color: var(--acento);
+}
+.parte-txt { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.parte-txt b { font-family: var(--fuente-titulo); font-size: clamp(20px, 1.9vw, 26px); letter-spacing: .01em; text-transform: uppercase; line-height: 1.1; }
+.parte-txt span { font-size: 15px; color: var(--texto-claro); }
+.parte-marca { flex: none; font-weight: 700; font-size: 22px; color: var(--acento); }
+.parte-actual { background: var(--acento); border-color: var(--acento); color: var(--osc); cursor: default; }
+.parte-actual:hover { background: var(--acento); transform: none; }
+.parte-actual .parte-num { background: var(--osc); color: var(--acento); }
+.parte-actual .parte-txt span { color: var(--osc3); }
+.parte-actual .parte-marca {
+  font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--osc);
+  background: rgba(20, 33, 61, .12); padding: 5px 10px; border-radius: 999px;
+}
 
 footer { background: var(--osc2); color: var(--nube-borde); font-size: 14px; padding: 28px 0; }
 footer p + p { margin-top: 4px; }
@@ -328,10 +353,14 @@ footer p + p { margin-top: 4px; }
   .hero-3d { order: -1; height: 58vh; height: 58svh; min-height: 380px; }
   .hero-texto { padding: 0 24px 64px; }
   .hero-pista { bottom: 10px; font-size: 13px; white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 32px); }
+  .partes-fila { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .parte { min-height: 68px; }
+  .parte-txt span { font-size: 14px; }
   .dos, .techo-grid, .frentes, .pide { grid-template-columns: 1fr; }
   .reglas { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
+  .parte-actual .parte-marca { display: none; }
   .glosario { grid-template-columns: 1fr; }
   .dolor { grid-template-columns: 1fr; gap: 8px; }
   .botones { grid-template-columns: 1fr; }
