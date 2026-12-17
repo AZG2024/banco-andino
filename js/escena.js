@@ -3,10 +3,10 @@ import * as THREE from 'three';
 
 // Canales que le hablan al mainframe: posición en el piso y color
 const CANALES = [
-  { id: 'app', color: 0xe09f3e, pos: [-3.2, 0, 1.8] },
-  { id: 'web', color: 0x7fa7e0, pos: [-2.7, 0, -2.4] },
-  { id: 'atm', color: 0x5cc8a1, pos: [3.2, 0, 1.8] },
-  { id: 'agencias', color: 0xe07a9a, pos: [2.7, 0, -2.4] },
+  { id: 'app', color: 0xf5a623, pos: [-3.2, 0, 1.8] },
+  { id: 'web', color: 0x5eb8ff, pos: [-2.7, 0, -2.4] },
+  { id: 'atm', color: 0x34d399, pos: [3.2, 0, 1.8] },
+  { id: 'agencias', color: 0xf07ca4, pos: [2.7, 0, -2.4] },
 ];
 
 // Medidas del mainframe: tres gabinetes juntos
@@ -33,10 +33,10 @@ export function iniciarEscena() {
   renderer.setClearColor(0x000000, 0);
 
   const escena = new THREE.Scene();
-  escena.fog = new THREE.Fog(0x0b1529, 16, 32);
+  escena.fog = new THREE.Fog(0x07080b, 16, 32);
   const camara = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 
-  escena.add(new THREE.HemisphereLight(0xd6e2f7, 0x0b1529, 1.8));
+  escena.add(new THREE.HemisphereLight(0xdde3ee, 0x07080b, 1.8));
   const sol = new THREE.DirectionalLight(0xffffff, 2.4);
   sol.position.set(4, 9, 7);
   escena.add(sol);
@@ -50,14 +50,14 @@ export function iniciarEscena() {
     lienzoPiso.height = lado;
     const g = lienzoPiso.getContext('2d');
     const fondo = g.createRadialGradient(centro, centro, 0, centro, centro, centro);
-    fondo.addColorStop(0, 'rgba(40, 58, 96, 0.95)');
-    fondo.addColorStop(0.35, 'rgba(28, 43, 74, 0.6)');
-    fondo.addColorStop(0.7, 'rgba(11, 21, 41, 0)');
+    fondo.addColorStop(0, 'rgba(34, 39, 50, 0.95)');
+    fondo.addColorStop(0.35, 'rgba(20, 24, 32, 0.6)');
+    fondo.addColorStop(0.7, 'rgba(7, 8, 11, 0)');
     g.fillStyle = fondo;
     g.fillRect(0, 0, lado, lado);
     g.lineWidth = 2;
     for (let i = 1; i <= 4; i++) {
-      g.strokeStyle = `rgba(127, 155, 194, ${0.4 * (1 - i / 5)})`;
+      g.strokeStyle = `rgba(150, 160, 180, ${0.4 * (1 - i / 5)})`;
       g.beginPath();
       g.arc(centro, centro, (i / 6) * centro, 0, Math.PI * 2);
       g.stroke();
@@ -67,8 +67,8 @@ export function iniciarEscena() {
       const fx = centro + Math.cos(a) * centro * 0.7;
       const fy = centro + Math.sin(a) * centro * 0.7;
       const linea = g.createLinearGradient(centro, centro, fx, fy);
-      linea.addColorStop(0, 'rgba(127, 155, 194, 0.28)');
-      linea.addColorStop(1, 'rgba(127, 155, 194, 0)');
+      linea.addColorStop(0, 'rgba(150, 160, 180, 0.28)');
+      linea.addColorStop(1, 'rgba(150, 160, 180, 0)');
       g.strokeStyle = linea;
       g.beginPath();
       g.moveTo(centro, centro);
@@ -87,8 +87,8 @@ export function iniciarEscena() {
   escena.add(piso);
 
   // Mainframe: tres gabinetes con su panel frontal
-  const matGabinete = new THREE.MeshStandardMaterial({ color: 0x1f2c47, roughness: 0.45, metalness: 0.25 });
-  const matPanel = new THREE.MeshStandardMaterial({ color: 0x0e1626, roughness: 0.8 });
+  const matGabinete = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.45, metalness: 0.25 });
+  const matPanel = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.8 });
   const gabinetesX = [-SEP, 0, SEP];
   for (const x of gabinetesX) {
     const gabinete = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, ALTO, FONDO), matGabinete);
@@ -100,7 +100,7 @@ export function iniciarEscena() {
   }
   const franja = new THREE.Mesh(
     new THREE.BoxGeometry(SEP * 2 + ANCHO, 0.06, 0.02),
-    new THREE.MeshBasicMaterial({ color: 0xe09f3e })
+    new THREE.MeshBasicMaterial({ color: 0xf5a623 })
   );
   franja.position.set(0, ALTO - 0.1, FONDO / 2 + 0.02);
   escena.add(franja);
@@ -115,7 +115,7 @@ export function iniciarEscena() {
     totalLuces
   );
   luces.frustumCulled = false;
-  const COLORES_LUZ = [0xe09f3e, 0x7fa7e0, 0x26344f, 0x26344f].map((c) => new THREE.Color(c));
+  const COLORES_LUZ = [0xf5a623, 0x5eb8ff, 0x20252f, 0x20252f].map((c) => new THREE.Color(c));
   const colorAlAzar = () => COLORES_LUZ[Math.floor(Math.random() * COLORES_LUZ.length)];
   const aux = new THREE.Object3D();
   let n = 0;
@@ -136,7 +136,7 @@ export function iniciarEscena() {
   const aros = CANALES.map((canal) => {
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(0.42, 0.5, 0.18, 32),
-      new THREE.MeshStandardMaterial({ color: 0x22314f, roughness: 0.6 })
+      new THREE.MeshStandardMaterial({ color: 0x191d25, roughness: 0.6 })
     );
     base.position.set(canal.pos[0], 0.09, canal.pos[2]);
     escena.add(base);

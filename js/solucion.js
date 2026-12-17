@@ -1,7 +1,7 @@
 // BancoAndino · Parte 2: las animaciones interactivas de la solución
 const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLOR = {
-  ambar: '#E09F3E', cafe: '#9C5414', verde: '#3FB68B', rojo: '#E5484D', gris: '#A0AEC0',
+  ambar: '#F5A623', cafe: '#FF8A3D', verde: '#34D399', rojo: '#F4525A', gris: '#6B7385',
 };
 
 // Llama a alCuadro(dt) en cada cuadro, solo mientras el elemento está a la vista
